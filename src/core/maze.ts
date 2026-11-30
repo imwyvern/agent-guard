@@ -4,6 +4,8 @@ import { utf8ByteLength } from '../crypto/bytes.js';
 import type { AgentGuardConfig, AGResponse } from '../types.js';
 import { decoyHeaders } from '../decoys/headers.js';
 import { mazeRoot, mazeMac, encodeMazeNode, verifyMazeNode } from './maze-nodes.js';
+import { persona, type Persona } from '../decoys/persona-core.js';
+import { personaHtml } from '../decoys/persona-copy.js';
 
 type Options = NonNullable<NonNullable<AgentGuardConfig['trap']>['maze']>;
 interface Session { started: number; expires: number; pages: number; bytes: number; spent: boolean }
@@ -25,7 +27,8 @@ export class Maze {
     private readonly active = new Map<string, number>();
     private windowStart = Date.now();
     private windowBytes = 0;
-    constructor(config: AgentGuardConfig, private readonly secret = config.canary.secret, private readonly crypto: CryptoProvider = nodeCrypto) {
+    constructor(config: AgentGuardConfig, private readonly secret = config.canary.secret, private readonly crypto: CryptoProvider = nodeCrypto,
+        private readonly sharedPersona: Persona | undefined = config.deception?.persona === true ? persona(config.projectSeed, crypto) : undefined) {
         this.options = config.trap?.maze ?? {};
         this.prefix = archivePrefix(config);
         this.entry = this.prefix + this.node(mazeRoot, 0, 0);
@@ -44,7 +47,7 @@ export class Maze {
     get size(): number { this.pruneActive(Date.now()); return this.active.size; }
     private render(depth: number, parent: string): string {
         const links = Array.from({ length: 10 }, (_, i) => `<li><a rel="nofollow" href="${this.prefix}${this.node(parent, i, depth + 1)}">Record ${i + 1}</a></li>`).join('');
-        return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow,noarchive"><title>Archive index</title></head><body><h1>Archive index</h1><p>Snapshot metadata, revision ${depth}. Synthetic read-only records.</p><ul>${links}</ul></body></html>`;
+        return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow,noarchive"><title>Archive index</title></head><body><h1>Archive index</h1><p>Snapshot metadata, revision ${depth}. Synthetic read-only records.</p><ul>${links}</ul>${this.sharedPersona ? personaHtml(this.sharedPersona) : ''}</body></html>`;
     }
     /** Invalid nodes never read or change a session. Session/global admission is
      * synchronous, including byte reservation, so concurrent inspect calls share caps. */

@@ -9,6 +9,13 @@ export function validateConfig(c: AgentGuardConfig): void {
     validateTrap(c.trap);
     validateHooks(c.hooks);
     validateWebBotAuth(c.webBotAuth);
+    if (c.deception !== undefined) {
+        if (!c.deception || typeof c.deception !== 'object' || Array.isArray(c.deception))
+            throw new AgentGuardConfigError('deception must be an object');
+        for (const key of ['persona', 'layers'] as const)
+            if (c.deception[key] !== undefined && typeof c.deception[key] !== 'boolean')
+                throw new AgentGuardConfigError(`deception.${key} must be boolean`);
+    }
     if (c.log?.file !== undefined && (typeof c.log.file !== 'string' || !c.log.file.trim() || c.log.file.includes('\0')))
         throw new AgentGuardConfigError('log.file must be a nonempty path');
     for (const [name, value, minimum, maximum] of [

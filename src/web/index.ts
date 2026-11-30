@@ -26,6 +26,7 @@ import { configIp, webRequest } from './request.js';
 import { mcpDecoyTools } from '../scenarios/mcp.js';
 import { graphqlDecoys, graphqlForbiddenResponse } from '../scenarios/graphql.js';
 import { decoyHeaders } from '../decoys/headers.js';
+import { personaMetadata } from '../decoys/persona-core.js';
 
 export { memoryStore } from '../state/store.js';
 export { WebBotAuthVerifier, acceptSignatureHeader, signatureBase, verifyEd25519, jwkThumbprint } from '../crawler/web-bot-auth.js';
@@ -69,7 +70,7 @@ export function createWebGuard(input: WebGuardConfig): WebGuard {
     const limits = inspectionLimits(config), registry = new WebRegistry(config.canary.registry as Exclude<AgentGuardConfig['canary']['registry'], string>, config.canary.secret, config.canary.prefix ?? 'AG-CANARY-');
     const decoys = new WebDecoys(config, registry), state = new WebState(input.store, config), trap = new WebTrap(config), metrics = new Metrics();
     const webBotAuth = config.webBotAuth?.enabled === true ? new WebBotAuthVerifier(config.webBotAuth) : undefined;
-    const maze = config.mode === 'trap' && config.trap?.maze?.enabled ? new WebMaze(config, state) : undefined;
+    const maze = config.mode === 'trap' && config.trap?.maze?.enabled ? new WebMaze(config, state, decoys.getPersona()) : undefined;
     let mazeServed = 0, mazeCrawled = 0;
     const patterns = (config.allowlist?.uaPatterns ?? []).filter(boundedUAPattern);
     if (!input.store) console.warn('agent-guard Web: incident correlation, trap.rateLimit, trap.block, timing scores and maze session admission are off until a StateStore is provided');
@@ -130,6 +131,7 @@ export function createWebGuard(input: WebGuardConfig): WebGuard {
             if (uaClass === 'automation') signals.push('ua_automation');
             const scanBody = id === 'MCP' || id === 'GQL' || id === 'D5' || (config.canaryScan?.bodyPaths ?? ['/login', '/api/auth/*']).some(p => matchesPath(req.path, p));
             const hits = await scanRequest(req, registry, config, scanBody);
+            const persona = config.deception?.persona === true && (hits.length || decoyHit) ? await decoys.getPersona() : undefined;
             const callback = await decoys.callback(req.path);
             if (hits.length) signals.push('canary_replay');
             const make = (event: AgentGuardEvent['event'], severity: Severity, score: number): AgentGuardEvent => ({ v: 1, ts: new Date().toISOString(), event_id: ulid(webCrypto), event, severity, project: config.project, env: config.env,
@@ -156,7 +158,7 @@ export function createWebGuard(input: WebGuardConfig): WebGuard {
                     events.push(safe); emit(safe); alerts.enqueue(safe); enqueued = true;
                 };
                 if (trap.checkCircuit(() => metrics.snapshot().inspect_ns_p99)) push(make('trap_circuit_open', 'high', client.score));
-                for (const hit of hits) push({ ...make('canary_replay', 'critical', client.score), canary: { id: hit.entry.id, placement: hit.entry.placement, env: hit.entry.env, found_in: hit.found_in, field: hit.field, leaked_at: hit.entry.placement, replayed_at: req.path } });
+                for (const hit of hits) push({ ...make('canary_replay', 'critical', client.score), ...personaMetadata(persona, hit.entry.placement), canary: { id: hit.entry.id, placement: hit.entry.placement, env: hit.entry.env, found_in: hit.found_in, field: hit.field, leaked_at: hit.entry.placement, replayed_at: req.path } });
                 if (callback) {
                     const event = make('canary_callback', 'high', client.score);
                     event.req = { method: req.method, path: '/ag/cb/' + callback.id, ip: req.ip, client_key: key };
@@ -168,7 +170,7 @@ export function createWebGuard(input: WebGuardConfig): WebGuard {
                 if (!mazePath && blocked) { push(make('trap_block', 'high', client.score)); return { response: trapResponse(403, req.method === 'HEAD'), gated }; }
                 if (decoyHit) {
                     const status = id === 'D2' ? (signalPatterns.bearer.test(String(req.headers.authorization ?? '')) ? 403 : 401) : id === 'D5' ? req.method === 'POST' ? 401 : 405 : 200;
-                    push({ ...make('decoy_hit', uaClass === 'declared_ai_crawler' && id !== 'GQL' ? 'info' : id === 'D1' || id === 'D3' ? 'high' : 'medium', client.score), decoy: { id, status }, ...(crawler ? { crawler } : {}) });
+                    push({ ...make('decoy_hit', uaClass === 'declared_ai_crawler' && id !== 'GQL' ? 'info' : id === 'D1' || id === 'D3' ? 'high' : 'medium', client.score), decoy: { id, status }, ...personaMetadata(persona, `${id}:`), ...(crawler ? { crawler } : {}) });
                     if (gated && state.limited(client)) return { response: trapResponse(429, req.method === 'HEAD'), gated };
                 } else if (probe && !mazePath) push(make(probe, 'info', client.score));
                 return { gated, blocked, score: client.score };

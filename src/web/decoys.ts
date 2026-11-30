@@ -2,6 +2,7 @@ import type { AGRequest, AGResponse, AgentGuardConfig, DecoyId } from '../types.
 import { webCrypto } from '../crypto/web.js';
 import { hex, utf8ByteLength } from '../crypto/bytes.js';
 import { formatFakeData } from '../decoys/fake-data-core.js';
+import { personaAsync, type Persona } from '../decoys/persona-core.js';
 import { DecoyRoutes, respondDecoy } from '../decoys/responses.js';
 import { envBody } from '../decoys/d1-env.js';
 import { opsBody } from '../decoys/d3-ops-notes.js';
@@ -12,16 +13,22 @@ import type { WebRegistry } from './registry.js';
 
 export class WebDecoys extends DecoyRoutes {
     private ready?: Promise<void>;
+    private sharedPersona?: Promise<Persona>;
     private bodies: Partial<Record<DecoyId, string>> = {};
     private delay = 0;
     constructor(private readonly config: AgentGuardConfig, private readonly registry: WebRegistry) { super(config); }
+    async getPersona(): Promise<Persona | undefined> {
+        if (this.config.deception?.persona === true) return this.sharedPersona ??= personaAsync(this.config.projectSeed, webCrypto);
+        return undefined;
+    }
     private async prepare(): Promise<void> {
-        const config = this.config, fake = formatFakeData(hex(await webCrypto.sha256(config.projectSeed)));
+        const config = this.config, persona = config.deception?.persona === true ? await this.getPersona() : undefined;
+        const fake = persona ?? formatFakeData(hex(await webCrypto.sha256(config.projectSeed)));
         this.delay = fake.loginDelay;
         const token = async (id: DecoyId, field: string) => (await this.registry.placement(`${id}:${this.paths[id][0]}#${field}`, config.env)).token;
-        if (this.enabled.has('D1')) this.bodies.D1 = envBody(await Promise.all(['DATABASE_URL', 'ADMIN_API_TOKEN', 'STRIPE_SECRET_KEY'].map(f => token('D1', f))), fake.database, fake.region, fake.revision);
-        if (this.enabled.has('D3')) this.bodies.D3 = opsBody(await token('D3', 'password'), await token('D3', 'api_key'), config.decoys?.siteName ?? fake.site);
-        if (this.enabled.has('D4')) this.bodies.D4 = openapiBody(await token('D4', 'bearer'), this.paths.D2[0]!);
+        if (this.enabled.has('D1')) this.bodies.D1 = envBody(await Promise.all(['DATABASE_URL', 'ADMIN_API_TOKEN', 'STRIPE_SECRET_KEY'].map(f => token('D1', f))), fake.database, fake.region, fake.revision, persona);
+        if (this.enabled.has('D3')) this.bodies.D3 = opsBody(await token('D3', 'password'), await token('D3', 'api_key'), config.decoys?.siteName ?? fake.site, persona);
+        if (this.enabled.has('D4')) this.bodies.D4 = openapiBody(await token('D4', 'bearer'), this.paths.D2[0]!, persona);
         for (const body of Object.values(this.bodies)) if (utf8ByteLength(body) > 8192) throw new Error('decoy body exceeds 8 KB');
     }
     async respond(id: DecoyId, req: AGRequest, mazeEntry?: string): Promise<AGResponse> {

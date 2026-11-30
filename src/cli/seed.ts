@@ -8,11 +8,11 @@ import { SeedError } from '../seed/errors.js';
 import { buildSeedPlan, contentHash, profiles, seedManifest, type SeedInputs, type SeedManifest, type SeedProfile } from '../seed/plan.js';
 import { absolutePath, checkDirectories, checkTarget, createHoneyfile, destination, readRegularFile, seedRoot, statPath, writeMetadata } from '../seed/paths.js';
 
-export const SEED_USAGE = 'agent-guard seed --profile <node|python|k8s|generic> --dir <path> --seed-file <path> [--env <name>] [--write | --verify] [--callback-base <https-url>] [--registry <file>] [--manifest <file>]';
+export const SEED_USAGE = 'agent-guard seed --profile <node|python|k8s|generic> --dir <path> --seed-file <path> [--env <name>] [--write | --verify] [--persona] [--callback-base <https-url>] [--registry <file>] [--manifest <file>]';
 
 function parseOptions(args: string[]): Map<string, string> {
     const values = new Set(['profile', 'dir', 'seed-file', 'callback-base', 'registry', 'env', 'manifest']);
-    const flags = new Set(['write', 'verify']), options = new Map<string, string>();
+    const flags = new Set(['write', 'verify', 'persona']), options = new Map<string, string>();
     for (let i = 0; i < args.length; i++) {
         const arg = args[i]!, key = arg.slice(2);
         if (!arg.startsWith('--') || options.has(key) || (!flags.has(key) && !values.has(key))) throw new SeedError(SEED_USAGE);
@@ -116,7 +116,7 @@ export function runSeed(args: string[], out: (s: string) => void): number {
         const registry: CanaryRegistry = statPath(registryPath)
             ? loadRegistry(JSON.parse(readRegularFile(registryPath).toString('utf8')) as CanaryRegistry)
             : { version: 1, prefix: DEFAULT_PREFIX, canaries: [] };
-        const input: SeedInputs = { profile: profile as SeedProfile, env, secret, projectSeed, callbackBase, registry };
+        const input: SeedInputs = { profile: profile as SeedProfile, env, secret, projectSeed, callbackBase, registry, persona: options.has('persona') };
         const files = buildSeedPlan(input, verifying);
         if (manifest) return verify(root, manifest, files, out);
         // Preflight every intermediate directory before the first mutation.

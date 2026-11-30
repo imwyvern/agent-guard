@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { persona as runtimePersona } from '../../src/decoys/persona.js';
 
 /** Synthetic prototype; no credentials, real businesses, or external hosts. */
 export function persona(seed: string) {
@@ -16,4 +17,4 @@ export function persona(seed: string) {
 
 // 16 KiB per serialized persona: bounded prototype with room for shared metadata.
 export const PERSONA_CAP_BYTES = 16 * 1024;
-export function personaSample(seed: string): string { return JSON.stringify(persona(seed), null, 2); }
+export function personaSample(seed: string): string { return JSON.stringify(runtimePersona(seed), null, 2); }

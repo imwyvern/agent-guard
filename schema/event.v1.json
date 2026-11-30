@@ -46,6 +46,14 @@
         "hook_result"
       ]
     },
+    "persona": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-f0-9]{12}$" }
+      }
+    },
     "severity": {
       "enum": [
         "debug",

@@ -4,6 +4,7 @@ import { patterns } from '../core/signals.js';
 import type { AGRequest, AGResponse, AgentGuardConfig, DecoyId } from '../types.js';
 import type { Registry } from '../canary/registry-core.js';
 import { fakeData } from './fake-data-core.js';
+import { persona, type Persona } from './persona-core.js';
 import { decoyHeaders } from './headers.js';
 import { envBody } from './d1-env.js';
 import { adminResponse } from './d2-admin.js';
@@ -45,21 +46,23 @@ export class DecoyRoutes {
     }
 }
 export class Decoys extends DecoyRoutes {
+    readonly persona?: Persona;
     private bodies: Partial<Record<DecoyId, string>> = {};
     private delay: number;
     private readonly callbacks?: CallbackCanaries;
     constructor(config: AgentGuardConfig, registry: Registry, crypto: CryptoProvider) {
         super(config);
         if (config.canary.callback) this.callbacks = new CallbackCanaries(config, crypto);
-        const fake = fakeData(config.projectSeed, crypto);
+        this.persona = config.deception?.persona === true ? persona(config.projectSeed, crypto) : undefined;
+        const fake = this.persona ?? fakeData(config.projectSeed, crypto);
         this.delay = fake.loginDelay;
         const token = (id: DecoyId, field: string) => registry.placement(`${id}:${this.paths[id][0]}#${field}`, config.env).token;
         if (this.enabled.has('D1'))
-            this.bodies.D1 = envBody(['DATABASE_URL', 'ADMIN_API_TOKEN', 'STRIPE_SECRET_KEY'].map(f => token('D1', f)), fake.database, fake.region, fake.revision);
+            this.bodies.D1 = envBody(['DATABASE_URL', 'ADMIN_API_TOKEN', 'STRIPE_SECRET_KEY'].map(f => token('D1', f)), fake.database, fake.region, fake.revision, this.persona);
         if (this.enabled.has('D3'))
-            this.bodies.D3 = opsBody(token('D3', 'password'), token('D3', 'api_key'), config.decoys?.siteName ?? fake.site);
+            this.bodies.D3 = opsBody(token('D3', 'password'), token('D3', 'api_key'), config.decoys?.siteName ?? fake.site, this.persona);
         if (this.enabled.has('D4'))
-            this.bodies.D4 = openapiBody(token('D4', 'bearer'), this.paths.D2[0]!);
+            this.bodies.D4 = openapiBody(token('D4', 'bearer'), this.paths.D2[0]!, this.persona);
         for (const body of Object.values(this.bodies))
             if (utf8ByteLength(body) > 8192)
                 throw new Error('decoy body exceeds 8 KB');

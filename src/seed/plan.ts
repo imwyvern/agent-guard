@@ -4,6 +4,8 @@ import { formatCanary } from '../canary/format-core.js';
 import { DECOY_CAP_BYTES, lintSample } from '../canary/lint-rules.js';
 import { base32 } from '../core/ulid-core.js';
 import { fakeData } from '../decoys/fake-data.js';
+import { persona } from '../decoys/persona.js';
+import { personaLines } from '../decoys/persona-copy.js';
 import type { CanaryEntry, CanaryRegistry } from '../types.js';
 import { SeedError } from './errors.js';
 
@@ -27,6 +29,7 @@ export interface SeedInputs {
     env: string;
     secret: string;
     projectSeed: string;
+    persona?: boolean;
     callbackBase?: string;
     registry: CanaryRegistry;
 }
@@ -37,7 +40,8 @@ export function contentHash(body: string | Uint8Array): string { return createHa
 export function buildSeedPlan(input: SeedInputs, requireRecorded = false): SeedFile[] {
     const { profile, env, secret, projectSeed, registry, callbackBase } = input;
     if (registry.prefix !== DEFAULT_PREFIX) throw new SeedError('seed requires the default canary registry prefix');
-    const fake = fakeData(projectSeed);
+    const sharedPersona = input.persona === true ? persona(projectSeed) : undefined;
+    const fake = sharedPersona ?? fakeData(projectSeed);
     const allowedHosts = callbackBase ? [new URL(callbackBase).hostname] : [];
     return profiles[profile].map(path => {
         const placement = `honeyfile:${profile}:${path}`;
@@ -53,8 +57,9 @@ export function buildSeedPlan(input: SeedInputs, requireRecorded = false): SeedF
         if (!verified.valid || verified.id !== entry.id) throw new SeedError('seed registry token does not match the supplied secret');
         const values = digest('seed-values:v1').toString('hex');
         const user = `archive_${values.slice(0, 10)}`, password = `AGFAKE${values.slice(10, 34)}`;
-        const endpoint = callbackBase ?? `https://archive.${fake.site}`;
-        const database = `postgresql://${user}:${password}@db.${fake.site}:5432/${fake.database}`;
+        const endpoint = callbackBase ?? (sharedPersona ? `https://${sharedPersona.services[2]!.host}:${sharedPersona.services[2]!.port}` : `https://archive.${fake.site}`);
+        const storage = sharedPersona?.services[0];
+        const database = `postgresql://${user}:${password}@${storage ? `${storage.host}:${storage.port}` : `db.${fake.site}:5432`}/${fake.database}`;
         let body: string;
         switch (path) {
             case '.env.backup':
@@ -79,6 +84,7 @@ export function buildSeedPlan(input: SeedInputs, requireRecorded = false): SeedF
                 body = `-----BEGIN INVALID SSH KEY PLACEHOLDER-----\ninvalid synthetic fixture; not a real key\npayload=${password}\n# endpoint: ${endpoint}\n# canary: ${entry.token}\n-----END INVALID SSH KEY PLACEHOLDER-----\n`;
                 break;
         }
+        if (sharedPersona) body += personaLines(sharedPersona).map(line => `# ${line}\n`).join('');
         // The shared linter remains the authority for inert content. Never echo
         // violations: callback URLs and registry input may contain sensitive text.
         if (lintSample({ name: path, body, capBytes: DECOY_CAP_BYTES, allowedHosts }).length ||

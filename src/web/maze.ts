@@ -6,6 +6,8 @@ import { patterns } from '../core/signals.js';
 import { decoyHeaders } from '../decoys/headers.js';
 import type { WebState } from './state.js';
 import { notFound } from './trap.js';
+import { personaAsync, type Persona } from '../decoys/persona-core.js';
+import { personaHtml } from '../decoys/persona-copy.js';
 
 interface Session { key: string; started: number; expires: number; pages: number; bytes: number; spent: boolean }
 interface Budget { sessions: Session[]; windowStart: number; windowBytes: number }
@@ -13,7 +15,8 @@ export class WebMaze {
     readonly prefix: string;
     active = 0;
     private entryNode?: Promise<string>;
-    constructor(private readonly config: AgentGuardConfig, private readonly state: WebState) {
+    constructor(private readonly config: AgentGuardConfig, private readonly state: WebState,
+        private readonly sharedPersona: Promise<Persona | undefined> = config.deception?.persona === true ? personaAsync(config.projectSeed, webCrypto) : Promise.resolve(undefined)) {
         this.prefix = (config.decoys?.basePath ?? '/api/internal').replace(patterns.repeatedSlash, '/').replace(patterns.trailingSlash, '') + '/archive/';
     }
     matches(path: string): boolean { return path.startsWith(this.prefix); }
@@ -48,7 +51,8 @@ export class WebMaze {
             const spend = async () => { session.spent = true; await save(); return missing(true); };
             if (node.depth > (options?.maxDepth ?? 6) || session.pages >= (options?.maxPages ?? 50) || now - session.started >= duration) return spend();
             const links = (await Promise.all(Array.from({ length: 10 }, async (_, i) => `<li><a rel="nofollow" href="${this.prefix}${await this.node(node.mac, i, node.depth + 1)}">Record ${i + 1}</a></li>`))).join('');
-            const body = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow,noarchive"><title>Archive index</title></head><body><h1>Archive index</h1><p>Snapshot metadata, revision ${node.depth}. Synthetic read-only records.</p><ul>${links}</ul></body></html>`;
+            const persona = this.config.deception?.persona === true ? await this.sharedPersona : undefined;
+            const body = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow,noarchive"><title>Archive index</title></head><body><h1>Archive index</h1><p>Snapshot metadata, revision ${node.depth}. Synthetic read-only records.</p><ul>${links}</ul>${persona ? personaHtml(persona) : ''}</body></html>`;
             const bytes = head ? 0 : utf8ByteLength(body);
             if (now - budget.windowStart >= 60_000) { budget.windowStart = now; budget.windowBytes = 0; }
             if (session.bytes + bytes > (options?.maxBytes ?? 512 * 1024) || budget.windowBytes + bytes > (options?.bytesPerMinute ?? 5 * 1024 * 1024)) return spend();

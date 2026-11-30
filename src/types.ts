@@ -73,6 +73,8 @@ export interface AgentGuardEvent {
         id: DecoyId | 'MCP' | 'GQL';
         status: number;
     };
+    /** Opt-in correlation for decoys and replays sharing the deployment persona. */
+    persona?: { id: string };
     honeyfile?: {
         path: string;
         placement: string;
@@ -182,6 +184,10 @@ export interface AgentGuardConfig {
         circuit?: { /** Default 5 seconds in nanoseconds, including intentional delays. */ inspectP99Ns?: number; /** Default 1000 ms. */ eventLoopDelayMs?: number };
     };
     /** Required seed for deterministic fake data; no default. */ projectSeed: string;
+    deception?: {
+        /** Default false; shares synthetic metadata across decoy bodies. */ persona?: boolean;
+        /** Reserved option; accepted and ignored until layered leaks are implemented. */ layers?: boolean;
+    };
     incident?: {
         /** Fixed window from first_seen; default 900000 ms (15 minutes). 0 disables correlation. */ windowMs?: number;
     };
