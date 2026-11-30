@@ -1,5 +1,6 @@
 import { constants, openSync, closeSync, fstatSync, fchmodSync, ftruncateSync, lstatSync, readSync, writeSync } from 'node:fs';
 import { resolve, parse, join, sep } from 'node:path';
+import { isAllowedSystemRootSymlink } from '../seed/paths.js';
 
 export const defaultLogMaxBytes = 10 * 1024 * 1024;
 const chunkBytes = 64 * 1024;
@@ -14,7 +15,7 @@ export function openRegularLog(path: string, writable = false): number {
     for (const part of parts.slice(0, -1)) {
         parent = join(parent, part);
         const stat = lstatSync(parent);
-        if (stat.isSymbolicLink() || !stat.isDirectory()) throw new Error('unsafe log');
+        if (stat.isSymbolicLink() ? !isAllowedSystemRootSymlink(parent, stat) : !stat.isDirectory()) throw new Error('unsafe log');
     }
     const fd = openSync(absolute, (writable ? constants.O_RDWR | constants.O_APPEND | constants.O_CREAT : constants.O_RDONLY) | constants.O_NOFOLLOW | constants.O_NONBLOCK, 0o600);
     try {

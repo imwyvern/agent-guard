@@ -1,4 +1,4 @@
-import { constants, closeSync, fchmodSync, lstatSync, mkdirSync, openSync, readFileSync, realpathSync, renameSync, unlinkSync, writeFileSync } from 'node:fs';
+import { constants, closeSync, fchmodSync, lstatSync, mkdirSync, openSync, readFileSync, readlinkSync, realpathSync, renameSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
 import type { Stats } from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import { dirname, isAbsolute, parse, relative, resolve, sep } from 'node:path';
@@ -15,8 +15,18 @@ export function absolutePath(path: string): string {
     return resolve(path);
 }
 
-/** Every existing ancestor must be a real directory. Missing directories are
- * created individually with mode 0700. Existing permissions stay unchanged. */
+/** macOS exposes these system directories through root-owned compatibility links. */
+export function isAllowedSystemRootSymlink(cursor: string, stat: Stats, platform: NodeJS.Platform = process.platform): boolean {
+    if (platform !== 'darwin' || !stat.isSymbolicLink() || stat.uid !== 0) return false;
+    if (cursor !== '/var' && cursor !== '/tmp' && cursor !== '/etc') return false;
+    try {
+        const target = readlinkSync(cursor);
+        return (target === `private${cursor}` || target === `/private${cursor}`) && statSync(cursor).isDirectory();
+    } catch { return false; }
+}
+
+/** Check every existing ancestor. Missing directories are created individually
+ * with mode 0700. Existing permissions stay unchanged. */
 export function checkDirectories(directory: string, create = false, allowMissing = false): boolean {
     const root = parse(directory).root;
     let cursor = root;
@@ -34,7 +44,8 @@ export function checkDirectories(directory: string, create = false, allowMissing
             if (allowMissing) return false;
             throw new SeedError('seed directory does not exist');
         }
-        if (stat.isSymbolicLink() || !stat.isDirectory()) throw new SeedError('seed refuses a symlink or non-directory ancestor');
+        if (stat.isSymbolicLink() ? !isAllowedSystemRootSymlink(cursor, stat) : !stat.isDirectory())
+            throw new SeedError('seed refuses a symlink or non-directory ancestor');
     }
     return true;
 }
