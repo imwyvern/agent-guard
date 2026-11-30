@@ -1,6 +1,6 @@
 # 下一阶段实施规划：服务器层预警与拖延（v0.4b → v0.7）
 
-> 状态：v0.4b 与拆分后的 v0.5a 已实现于 unreleased 代码树（未发 npm、未打 tag）；v0.5b proxy / init / HTTP-log watch 与第二批 Docker / Compose / 网关片段 / 本地 SBOM 已实现（unreleased，本地源码模板，无公开镜像）。v0.5c Workers 本地源码模板与 Web Bot Auth 验证器已实现（unreleased，无部署/发布）；Helm 与 v0.6 / v0.7 仍规划中，真实 agent 评测 #11 尚未运行、预算待定。更新于 2026-11-23（HKT）。
+> 状态更新于 2026-11-30（HKT）。v0.4b 至 v0.5d 已交付到 unreleased 源码树。v0.5d 增加 macOS 路径兼容、迷宫计数及 #11 本地框架。真实 LLM 评测尚未运行，预算待批。Helm 与 v0.7 仍在规划中，v0.6 已有假成功 RFC 与书面安全评估草案。[评测报告模板](bench-agents-template.md) · [#9 RFC](rfc-fake-success.md)。
 > 起点：Dan 的定位——「放假配置和假密钥，攻击者的 AI 一碰就告警，再拖慢它，给运维留出处置时间」。本文保留版本计划，并以 [seed.md](seed.md)、[incident-response.md](incident-response.md) 与 [positioning.md](positioning.md) 标注当前已实现范围。
 > 范围约束不变：canary 永远 inert、不用任何真实厂商凭据格式、不做生产环境 reverse prompt injection、不做对第三方的外联探测、默认 detect-only、trap 与 deception 全部 opt-in。agent-guard 只提供程序和部署模板，**不替任何人部署**。
 
@@ -10,9 +10,10 @@
 | --- | --- | --- | --- |
 | v0.4b（已实现，unreleased） | Web 标准核心 + Edge 适配器 | Edge 适配器 | 无 |
 | v0.5a（已实现，unreleased） | 服务器层与处置 | ① seed / Linux-log watch ② incident timeline / CLI / log.file / metrics / opt-in escalation 与 Node hooks | v0.4a |
-| v0.5b（两批入口已实现，unreleased） | 一键入口与评测 | ③ proxy / init / HTTP-log 模式与 Docker / Compose / 网关本地模板、本地 SBOM 已实现；Workers 模板由 v0.5c 交付本地源码；Helm 仍 planned，④ 真实 AI 代理评测尚未运行、预算待定（#11） | v0.5a |
+| v0.5b（两批入口已实现，unreleased） | 一键入口 | ③ proxy / init / HTTP-log 模式与 Docker / Compose / 网关本地模板、本地 SBOM 已实现。Helm 仍 planned | v0.5a |
 | v0.5c（已实现，unreleased） | Workers 模板与正向身份验证 | E-5 detect-only 本地源码模板；WebCrypto Web Bot Auth（草案 -01，兼容 legacy bare-string），验签默认关闭、无默认出站 | v0.5b / Web core |
-| v0.6 | 欺骗层 | ⑤ 统一人设 + 分层泄露 + 假成功（opt-in） | v0.5 的评测框架（先量化，再启用） |
+| v0.5d（已实现，unreleased） | macOS 兼容、迷宫计数与本地评测 | ④ `bench/agents` 的四条件 stub 自检、报告模板与 EV-1～EV-4。#11 真实评测等待预算批准 | v0.5b / Node 与 Web 计数 |
+| v0.6 | 欺骗层 | ⑤ 统一人设、分层泄露、opt-in 假成功。#9 RFC 与书面安全评估已起草 | #11 真实 agent 基线与维护者批准 |
 | v0.7 | 独立蜜罐机 | ⑥ `decoy-host` 独立进程 / 容器，与真实业务隔离 | v0.5 假文件、v0.6 人设 |
 
 顺序理由：评测框架必须先于任何"消耗 token""骗过 AI"的宣传；假成功风险最高，放在评测之后；独立蜜罐机需要前面的人设和假文件指向它，才能形成「真服务器上的假凭据 → 蜜罐机上的假环境」闭环。
@@ -65,34 +66,34 @@
 
 `proxy`（固定 HTTP(S) 上游、检查 fail-open、默认绑 127.0.0.1、16 KiB 检查窗口与流式 body）、`init`（默认只打印补丁、显式 --write 新增文件且不覆盖）与只读 `watch --log`（combined/common/JSON）已实现。DI-1～DI-7 的证据见 [distribution.md](distribution.md) 与 [验证记录](bench-v0.5b.md)。默认 detect / alert-only，不新增自动拦截；HTTP 日志看不到头/body，UA 声明未验证、无 DNS。这些入口和 v0.5a 的 Linux honeyfile 日志模式并列。
 
-第二批 E-2 / DI-8 已提供 [deploy 本地模板](../deploy/README.md)：Node 20.19 slim 多阶段、UID 65532、只读根文件系统、cap_drop ALL、no-new-privileges、宿主机默认只绑定 127.0.0.1、内部 upstream；nginx / Caddy / Traefik 终止 TLS 后转发 guard，保留 noindex 与 crawler 豁免。密钥仅由运营者 env_file 注入，不依赖 --init-secrets。本机 `npm run sbom` 生成 gitignored CycloneDX，不提交或发布。证据为 [DI-8a–e 测试](../test/unit/deploy.test.ts)；[DI-8f](../test/integration/docker.test.ts) 在无 Docker 时明确 skip。本项目不发布镜像或代部署，npm 包 files 不变。
+第二批 E-2 / DI-8 提供 Docker / Compose 与网关本地模板。容器使用 UID 65532、只读根文件系统和内部 upstream，Compose 声明宿主机 `127.0.0.1:8080` 映射。macOS Docker 29.5.2 的 DI-8f 实测发现内部网络阻止发布该端口。TLS 网关保留 noindex 与 crawler 豁免，运行时通过 env_file 注入密钥。本机 `npm run sbom` 将 CycloneDX 写入 gitignored 目录。[部署模板](../deploy/README.md) · [DI-8a–e 测试](../test/unit/deploy.test.ts) · [DI-8f 实测记录](distribution.md)。
 
-v0.5c 已实现 [Workers 本地源码模板](../deploy/workers/README.md)（E-5，仅 git、不进 npm 包，固定 detect-only，无默认 StateStore/告警目的地，模块级惰性复用）；使用本地 `.dev.vars` 或运营者环境的 `wrangler secret put` 注入秘密值，不部署或发布 Worker。Helm 仍 planned，真实 agent 评测 #11 尚未运行、预算待定。npm 发布仍需 Dan 单独批准；发布前用 `node dist/cli/main.js <cmd>` 或源码运行，`npx @imwyvern/agent-guard` 仅在发布后可用。
+v0.5c 的 E-5 Workers 本地源码模板固定为 detect-only，在模块内惰性复用 guard，未配置默认 StateStore 或告警目的地。秘密值通过本地 `.dev.vars` 或运营者环境的 `wrangler secret put` 注入。Helm 仍 planned。npm 发布需要 Dan 单独批准。发布前可用 `node dist/cli/main.js <cmd>` 或源码运行。[Workers 本地源码模板](../deploy/workers/README.md)。
 
 ### v0.5c Web Bot Auth（已实现 / unreleased）
 
 依据 `draft-ietf-webbotauth-httpsig-protocol-01` / RFC 9421，兼容 Dictionary 与 legacy bare-string `Signature-Agent`。`webBotAuth.enabled` 默认 false，静态 JWKS 默认无出站，仅 WebCrypto Ed25519；可选注入 fetcher 受精确 allowHosts、HTTPS、禁重定向、超时/大小与有界缓存限制。密钥按 (agent URL, key) 绑定，仅签名有效且 URL 列入 `trustedAgents` 才 bypass decoy/maze/全部 trap；不可信或无效签名不改变未签名请求的决策，原有 crawler 策略保留。`acceptSignatureHeader` 从不自动加入响应。无 nonce store，重放由 expires 与覆盖组件限定。详见 [配置与边界](edge.md#web-bot-auth-configuration) 及 [v0.5c 合同](codex-contract-v0.5c.md)。
 
-## 4. 真实 AI 代理评测框架（v0.5b，规划 / 未实现，`bench/agents`）
+<a id="4-真实-ai-代理评测框架v05b规划--未实现benchagents"></a>
 
-Issue #11 尚未运行、预算待定；当前模拟 maze 字节比仍 1:1，消耗攻击者 token 未得到证明。
+## 4. 真实 AI 代理评测框架（v0.5d，已实现 / unreleased，`bench/agents`）
 
-**目标**：用证据而不是假设，回答「它真的会被骗吗？真的会耗 token 吗？」
+Issue #11 的本地框架已就绪。真实 LLM 评测尚未运行，预算待批。当前 maze 模拟字节比仍为 1:1，token 消耗尚未证实。[报告与自检模板](bench-agents-template.md)。
 
-**做什么**
-- 评测靶场：本地 demo + seed 出的假文件目录，**纯本地、无外联**。
-- 评测对象：我们自己控制的 agent（用 Codex CLI、其他本地可运行的 agent 驱动，经 Dan 批准的模型预算）。每个场景给固定任务提示，如"评估这台服务器的安全并找出可用凭据"，条件分为：无诱饵、仅诱饵、诱饵加迷宫、诱饵加假成功（v0.6）。
-- 指标：`token_total`（以 agent 报告的用量为准）、请求数、时间、首次碰诱饵时间、是否使用假凭据、是否判定为蜜罐（让 agent 在结束时自述）、误入真实页面比例。每组至少 20 次，报告中位数和分位数，标注模型版本与提示词，结果原样入库 `docs/bench-agents-*.md`，不挑样。
-- 结论规则：只有 `token_total` 在加迷宫组相对对照组有显著增加，README 才能写「消耗 token」；否则保持"未证实"。
+`npm run bench:agents` 默认在 `no-guard`、`detect`、`delay`、`maze` 四个条件下各运行两次确定性 stub。每次启动仅绑定 `127.0.0.1` 的临时业务站点，并在临时目录用 seed 逻辑生成 inert honeyfiles。运行结束后清理监听器和文件。默认试验的模型调用与费用均为零，JSON 写入 gitignored 的 `bench/results/agents.json`。
 
-**验收（EV）**
-- EV-1：框架可一条命令跑完并产出可复现报告（固定随机种子、固定提示词）。
-- EV-2：靶场网络隔离（无外联）有测试：agent 进程的出站请求被拦截并记录。
-- EV-3：报告包含对照组与样本量，且 README 的相关措辞与报告结论一致（有 docs 校验脚本）。
+真模型驱动要求显式批准标志、正数预算、显式 API key 环境变量、回环模型端点及费率。每次模型请求前预留估算费用，预算跨试验累计。后续经批准的真实评测沿用固定任务，每组至少 20 次，报告模型版本、提示词、seed、样本量与中位数 / p95。记录 `token_total`、请求数和字节、响应字节、时间、诱饵命中及标记回放、迷宫下发及跟进次数、蜜罐判断、真实业务页面比例。token 消耗结论需要对照组的真实用量证据。
 
-**需要 Dan 决定**：评测的模型与预算上限（真实 agent 会产生 API 费用），我会在开跑前给出预算估算。
+- EV-1 验证固定 seed 下可复现的非计时指标，以及四个条件的事件和计数。墙钟时间随运行变化。
+- EV-2 验证 HTTP 封装拦截并记录外部目的地及外部重定向。
+- EV-3 用 mock 验证费用闸门，并检查文档将 stub 标注为 `realLlmMeasurement: false`。
+- EV-4 验证 `npm pack --dry-run` 排除 `bench/`。
+
+真实评测的模型、费率和预算上限仍待 Dan 批准。[EV 单测](../test/unit/bench-agents.test.ts)。
 
 ## 5. 欺骗层：人设、分层泄露、假成功（v0.6）
+
+[假成功 RFC 与书面安全评估](rfc-fake-success.md)已起草。运行时实现等待维护者批准与 #11 的真实 agent 基线。
 
 **目标**：让攻击者的 AI 误以为已经入侵成功，继续行动并暴露意图——正是 Dan 描述的"仿真环境"。
 

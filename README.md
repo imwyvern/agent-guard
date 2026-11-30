@@ -15,7 +15,7 @@ This is a last-line tripwire and early-warning / delay layer at the server. It i
 - **Today** the HTTP/API layer ships five isolated decoy routes, MCP and GraphQL decoys, and inert canary credentials (`AG-CANARY-…`). Zero runtime dependencies; adapters for Express, Node `http`, Hono, Fastify, and Koa on Node ≥20, plus Web / Edge adapters from v0.4b.
 - **Host honeyfiles ship in this unreleased v0.5a tree**: `agent-guard seed` plans inert files by default; `--write` creates them at mode 0600 without overwriting existing files or following unsafe paths/symlinks. Optional `watch` is a Linux-only, read-only parser of operator-supplied auditd or `inotifywait -e access` logs. The guard cannot observe reads itself; log-source setup may need root, the parser does not. No outbound probing. See [seed and watch](docs/seed.md).
 - **Response time window ships in this unreleased v0.5a tree**: incident timeline fields, optional bounded Node `log.file`, metrics, `incident list|show|ack`, and default-off escalation/reminders. Opt-in, default-off Node response hooks run operator scripts with fixed argv and a metadata-only environment; Web / Edge has no hooks. The guard itself does not rotate keys or change firewalls. See [incident response](docs/incident-response.md) and [log-only hook examples](docs/examples/hooks/README.md).
-- **"Fake success" deception** — a simulated environment that makes the attacker's AI believe it has breached the server — is **planned** (opt-in, safety-assessed first), not shipped. See [deception.md](docs/deception.md).
+- **"Fake success" deception** remains a v0.6 proposal. The draft covers an opt-in simulation and its written safety assessment. [RFC for #9](docs/rfc-fake-success.md).
 - **Burning the attacker's tokens** is **not yet demonstrated**. The experimental maze's byte ratio was 1:1 in simulation, below the 3:1 floor; the time-ratio numbers are a 25 ms/request model, not a measurement against real LLM agents. Do not enable the maze expecting token drain until that is measured. See [exhaust.md](docs/exhaust.md) and [trap-mode.md](docs/trap-mode.md).
 - Canaries stay inert. The project never uses real credentials, never performs reverse prompt injection, and never probes outbound. It does not hack back.
 
@@ -30,10 +30,10 @@ See the [security policy](SECURITY.md), [contributing guide](CONTRIBUTING.md), [
 The shipped items below are in the unreleased tree; the remaining items are planned:
 
 - **Host honeyfiles (v0.5a)** — **shipped, unreleased**: inert `seed` files plus optional Linux access-log parsing with `watch`; host coverage depends on the operator's log source.
-- **Fake-success environment** — **planned, not shipped**: needs a safety assessment and separate approval before opt-in implementation. See [deception.md](docs/deception.md).
+- **Fake-success environment** — the RFC and written safety assessment are drafted for #9. Runtime work awaits maintainer approval and the real-agent baseline. [Draft RFC](docs/rfc-fake-success.md).
 - **Response time window (v0.5a)** — **shipped, unreleased**: timeline, dwell metrics, incident CLI, bounded file log, optional reminders and Node hooks to operator scripts.
 - **Isolated decoy host** — **planned, not shipped**: a separate decoy environment; the scope is programs/templates only, with deployment left to operators.
-- **Real-agent token-cost evaluation** — **planned, not shipped**: no model budget is set. Burning attacker tokens is not demonstrated; the maze simulation byte ratio remains 1:1.
+- **Real-agent token-cost evaluation** — the v0.5d loopback harness is ready for local stub self-checks. Real LLM evaluation (#11) is pending budget approval. Token drain remains unproven. [Report template](docs/bench-agents-template.md).
 - **Edge adapters (v0.4b)** — **shipped (unreleased)**: Web-standard core, Cloudflare Workers, Next.js middleware / Vercel Edge, Deno, Bun, and Hono-web.
 
 The detailed plan is in [docs/roadmap.md](docs/roadmap.md). Scope and honest claims are in [docs/positioning.md](docs/positioning.md).
@@ -68,7 +68,7 @@ node dist/cli/main.js watch --log ./access.log --format combined
 
 `init` detects the framework and only prints a unified diff by default; `--write` creates config/setup files without overwriting files or modifying application source/hooks. For log mode, supply `AG_CANARY_SECRET` and `AG_PROJECT_SEED` through the environment or use `--config`. `watch --log` reads combined/common/JSON logs from EOF (`--from-start` reads history), reporting decoy hits and canary replay in paths/query strings. Logs usually omit headers and bodies, so Bearer/header/body replay is invisible; crawler UA claims stay unverified, with no DNS. Log mode never traps or blocks. See [entry-point configuration and limits](docs/distribution.md).
 
-Docker / Compose and nginx / Caddy / Traefik snippets are available as **local source templates (unreleased)**: non-root, read-only root filesystem, host port bound to `127.0.0.1` by default, detect / alert-only. Build your own local image and inject secrets at runtime; no official image has been published. [Local deployment and SBOM guide](deploy/README.md). Helm remains **planned**. Real AI-agent evaluation (#11) has **not yet run; budget pending**.
+Docker / Compose and nginx / Caddy / Traefik snippets are available as **local source templates (unreleased)** with a non-root user, a read-only root filesystem, and detect / alert-only mode. Compose declares a `127.0.0.1:8080` mapping. Docker 29.5.2 on macOS failed to publish it with the internal-only network. Helm remains **planned**. [Local deployment and SBOM guide](deploy/README.md) · [DI-8f finding](docs/distribution.md).
 
 The [Workers template](deploy/workers/README.md) is implemented in `deploy/workers/` as a **local source template (v0.5c, unreleased)**, supplied only in git and excluded from the npm package. It is detect-only, lazily reuses one guard per isolate, and configures no alert destination or StateStore. This repository has not deployed or published a Worker or template artifact. Build from source for local `wrangler dev`; use local ignored `.dev.vars` for development and `wrangler secret put AG_CANARY_SECRET` / `wrangler secret put AG_PROJECT_SEED` for an operator-managed environment. Never put secret values in Wrangler `[vars]`.
 
@@ -489,7 +489,7 @@ From v0.3b, `npm run bench:exhaust-sim` runs an in-memory cost-ratio simulation 
 
 It is not a WAF, DDoS defense, authentication system or general bot blocker. It is not a replacement for patching, least privilege, or secret hygiene. This research project provides neither a production deployment nor a guarantee of search-engine behavior.
 
-Host coverage is limited to optional seeded honeyfiles and Linux logs configured by the operator; the guard itself cannot see file reads. Fake-success deception and an isolated decoy host remain planned, not shipped; fake success needs safety review and separate approval, and we do not deploy hosts. Burning the attacker's tokens is not demonstrated; real-agent evaluation has no budget set. See [positioning](docs/positioning.md) and the short [roadmap list](#roadmap-where-this-is-heading) above.
+Host coverage is limited to optional seeded honeyfiles and Linux logs configured by the operator. The guard itself cannot see file reads. Fake success awaits review of the draft RFC and real-agent baseline. The isolated decoy host remains planned. Token drain remains unproven. See [positioning](docs/positioning.md) and the short [roadmap list](#roadmap-where-this-is-heading) above.
 
 Reverse prompt injection / counter-injection (E4) is never in the product. There is no outbound probing or guard-initiated callback toward third parties; operator-configured alert adapters are the only outbound notification exception. Existing crawler-identity DNS checks remain unchanged. Canaries stay inert HMAC tokens, never real vendor credentials. No third-party honeytoken service (Canarytokens, etc.) is used; the callback canary is operator-hosted only.
 
@@ -515,5 +515,5 @@ The **experimental maze** needs the operator's own real-agent measurement before
 - [Incident response](docs/incident-response.md) — timeline, bounded logs, metrics, acknowledgments, optional reminders and [log-only hooks](docs/examples/hooks/README.md).
 - [Edge operator guide](docs/edge.md) — runtime setup, StateStore examples, degradation, and troubleshooting.
 - [Exhaust](docs/exhaust.md) — implemented opt-in delay and experimental maze; context burn (E3) remains unimplemented; token drain is not demonstrated.
-- [Deception](docs/deception.md) — making decoy data believable so an attacker’s agent may treat it as real; "fake success" is planned, not shipped.
+- [Deception](docs/deception.md) — making decoy data believable so an attacker’s agent may treat it as real. The [fake-success RFC and written safety assessment](docs/rfc-fake-success.md) are drafts for v0.6.
 - [Design](docs/design.md), [contract](docs/codex-contract.md), [KPI](docs/kpi.md), and [threat model](docs/threat-model.md). Prior art informed concepts only; no third-party project code was copied.

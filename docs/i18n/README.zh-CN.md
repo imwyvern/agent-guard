@@ -17,7 +17,7 @@ An AI-agent honeypot middleware for Node and the edge.
 - **今天** HTTP/API 层已交付五条隔离的诱饵路由、MCP 与 GraphQL 诱饵，以及惰性金丝雀凭证（`AG-CANARY-…`）。零运行时依赖；Node ≥20 上提供 Express、Node `http`、Hono、Fastify 与 Koa 适配器，以及自 v0.4b 起的 Web / Edge 适配器。
 - **主机 honeyfiles 已在此尚未发布的 v0.5a 代码树中交付**：`agent-guard seed` 默认只输出惰性文件计划；`--write` 以 0600 创建文件，不覆盖已有文件、不跟随不安全路径/符号链接。可选 `watch` 是仅 Linux、只读的解析器，读取运营者提供的 auditd 或 `inotifywait -e access` 日志。guard 自身看不到读取；日志来源配置可能需 root，解析器不需要。无出站探测。见 [seed 与 watch](../seed.md)。
 - **响应时间窗口已在此尚未发布的 v0.5a 代码树中交付**：incident 时间线字段、可选且有界的 Node `log.file`、指标、`incident list|show|ack`，以及默认关闭的升级/提醒。Node response hooks 须显式启用、默认关闭，以固定 argv 和仅含元数据的环境运行运营者脚本；Web / Edge 没有 hooks。guard 自身不轮换密钥、不改防火墙。见 [incident response](../incident-response.md) 与[仅记录日志的 hook 示例](../examples/hooks/README.md)。
-- **「假成功」欺骗**——让攻击者的 AI 可能误以为已入侵成功的仿真环境——仍**规划中、未交付**；必须先做安全评估并获单独批准，才可 opt-in 实现。见 [deception.md](../deception.md)。
+- **「假成功」欺骗**仍是 v0.6 提案，草案涵盖 opt-in 仿真环境与书面安全评估。见 [#9 RFC](../rfc-fake-success.md)。
 - **消耗攻击者的 token** 目前**尚未得到验证**。实验性迷宫在模拟中的字节比为 1:1，低于 3:1 下限；时间比数字来自 25 ms/request 模型，不是对真实 LLM agent 的测量。在完成这项测量之前，不要指望启用迷宫就能消耗对方 token。见 [exhaust.md](../exhaust.md) 和 [trap-mode.md](../trap-mode.md)。
 - 金丝雀始终 inert。本项目从不使用真实凭证，从不做反向提示注入，也从不主动出站探测。它不会反击。
 
@@ -32,10 +32,10 @@ An AI-agent honeypot middleware for Node and the edge.
 以下已交付项目均位于尚未发布的代码树；其余仍为规划：
 
 - **主机 honeyfiles（v0.5a）** — **已交付、尚未发布**：惰性 `seed` 文件与可选 Linux 访问日志 `watch`；主机覆盖依赖运营者日志来源。
-- **假成功仿真环境** — **规划中、未交付**：须安全评估与单独批准后才可 opt-in 实现。见 [deception.md](../deception.md)。
+- **假成功仿真环境** — #9 的 RFC 与书面安全评估已起草。运行时实现仍需维护者批准与真实 agent 基线。见 [RFC 草案](../rfc-fake-success.md)。
 - **响应时间窗口（v0.5a）** — **已交付、尚未发布**：时间线、dwell 指标、incident CLI、有界文件日志、可选提醒与连接运营者脚本的 Node hooks。
 - **隔离诱饵主机** — **规划中、未交付**：独立诱饵环境；范围仅为程序/模板，部署由运营者负责。
-- **真实 agent 的 token 成本评估** — **规划中、未交付**：模型预算未设定。消耗攻击者 token 未获证明；迷宫模拟字节比仍为 1:1。
+- **真实 agent 的 token 成本评估** — v0.5d 回环评测框架已就绪，可在本地运行 stub 自检。真实 LLM 评测（#11）尚未运行，预算待批。消耗 token 仍未得到验证。见[报告模板](../bench-agents-template.md)。
 - **Edge 适配器（v0.4b）** — **已交付（尚未发布）**：Web-standard core、Cloudflare Workers、Next.js middleware / Vercel Edge、Deno、Bun 和 Hono-web。
 
 详细计划见 [docs/roadmap.md](../roadmap.md)。范围边界与诚实声明见 [docs/positioning.md](../positioning.md)。
@@ -70,7 +70,7 @@ node dist/cli/main.js watch --log ./access.log --format combined
 
 `init` 自动识别框架，默认只打印 unified diff；`--write` 仅新增配置与接入片段，不覆盖文件，不改应用源码或 hooks。日志模式通过环境变量提供 `AG_CANARY_SECRET` 和 `AG_PROJECT_SEED`，或使用 `--config`。`watch --log` 从文件末尾读取 combined/common/JSON（`--from-start` 才读历史），检测路径/查询中的诱饵命中与 canary 回放。日志通常没有头与 body，无法看见 Bearer/头/body 回放；爬虫 UA 只标为未验证，不做 DNS。日志模式不触发 trap/block。见[入口配置与限制](../distribution.md)。
 
-Docker / Compose 与 nginx / Caddy / Traefik 片段已作为**本地源码模板（unreleased）**提供：非 root、只读根文件系统，宿主机端口默认只绑定 `127.0.0.1`，detect / alert-only。请自行构建本地镜像并在运行时注入密钥；未发布官方镜像。见[本地部署与 SBOM 指南](../../deploy/README.md)。 Helm 仍为 **planned**。真实 AI agent 评测（#11）**尚未运行；预算待定**。
+Docker / Compose 与 nginx / Caddy / Traefik 片段已作为**本地源码模板（unreleased）**提供，使用非 root 用户、只读根文件系统和 detect / alert-only 模式。Compose 声明 `127.0.0.1:8080` 映射。macOS 上的 Docker 29.5.2 在仅使用内部网络时未能发布该端口。Helm 仍为 **planned**。见[本地部署与 SBOM 指南](../../deploy/README.md)及 [DI-8f 实测记录](../distribution.md)。
 
 [Workers 模板](../../deploy/workers/README.md) 已在 `deploy/workers/` 实现，是**本地源码模板（v0.5c，unreleased）**，仅随 git 提供，不进入 npm 包。模板固定 detect-only，在 isolate 内惰性初始化并复用 guard，不配置告警目的地或 StateStore。本仓库未部署或发布 Worker，也未发布模板产物。先从源码构建，再用 `wrangler dev` 本地开发；本地密钥放在忽略的 `.dev.vars`，运营者自行管理的环境使用 `wrangler secret put AG_CANARY_SECRET` / `wrangler secret put AG_PROJECT_SEED`。不要把密钥值放入 Wrangler `[vars]`。
 
@@ -491,7 +491,7 @@ curl -s -H "Authorization: Bearer $TOKEN" http://127.0.0.1:3000/api/internal/adm
 
 它不是 WAF、DDoS 防护、认证系统或通用机器人拦截器。它不能替代补丁、最小权限或密钥卫生。本研究项目不提供生产部署，也不保证搜索引擎行为。
 
-主机覆盖仅限可选的 seed honeyfiles 与运营者配置的 Linux 日志；guard 本身看不到文件读取。假成功欺骗与隔离诱饵主机仍规划中、未交付；假成功须安全评估及单独批准，我们不部署主机。消耗攻击者 token 尚未证明；真实 agent 评估未设预算。见[定位说明](../positioning.md)与上文[路线图列表](#路线图接下来往哪里走)。
+主机覆盖仅限可选的 seed honeyfiles 与运营者配置的 Linux 日志，guard 本身看不到文件读取。假成功仍待审核 RFC 草案与真实 agent 基线，隔离诱饵主机仍在规划中。消耗 token 尚未得到验证。见[定位说明](../positioning.md)与上文[路线图列表](#路线图接下来往哪里走)。
 
 反向提示注入 / counter-injection（E4）永不进入产品。不做出站探测，也不由 guard 主动向第三方回连；运营者配置的告警 adapters 是唯一的出站通知例外，既有爬虫身份 DNS 校验不变。金丝雀始终是 inert HMAC 令牌，不是真实厂商凭证。不使用第三方 honeytoken 服务（Canarytokens 等）；callback canary 仅由运营者自托管。
 
@@ -517,5 +517,5 @@ v0.4a 已实现以下**显式 opt-in、默认关闭**的集成与控制；默认
 - [Incident response](../incident-response.md) — 时间线、有界日志、指标、确认、可选提醒与[仅记录日志的 hooks](../examples/hooks/README.md)。
 - [Edge 运营指南](../edge.md) — 运行时接入、StateStore 示例、降级与故障排查。
 - [Exhaust](../exhaust.md) — 已实现的 opt-in 延迟与实验性迷宫；上下文消耗（E3）尚未实现；消耗 token 尚未得到验证。
-- [Deception](../deception.md) — 提高诱饵数据的可信度，让攻击者的 agent 可能把它当成真实数据；「假成功」是规划中的能力，尚未交付。
+- [Deception](../deception.md) — 提高诱饵数据的可信度，让攻击者的 agent 可能把它当成真实数据。[假成功 RFC 与书面安全评估](../rfc-fake-success.md)是 v0.6 草案。
 - [设计](../design.md)、[合同](../codex-contract.md)、[KPI](../kpi.md)和[威胁模型](../threat-model.md)。先前工作仅用于启发概念；未复制任何第三方项目代码。

@@ -17,7 +17,7 @@ An AI-agent honeypot middleware for Node and the edge.
 - **今天** HTTP/API 層已交付五條隔離的誘餌路由、MCP 與 GraphQL 誘餌，以及惰性金絲雀憑證（`AG-CANARY-…`）。執行期相依為零；Node ≥20 上提供 Express、Node `http`、Hono、Fastify 與 Koa 轉接器，以及自 v0.4b 起的 Web / Edge 轉接器。
 - **主機 honeyfiles 已在此尚未發佈的 v0.5a 程式碼樹中交付**：`agent-guard seed` 預設僅輸出惰性檔案計畫；`--write` 以 0600 建立檔案，不覆寫既有檔案、不跟隨不安全路徑/符號連結。可選 `watch` 是僅限 Linux、唯讀的剖析器，讀取營運者提供的 auditd 或 `inotifywait -e access` 日誌。guard 本身看不到讀取；日誌來源設定可能需 root，剖析器不需要。無出站探測。見 [seed 與 watch](../seed.md)。
 - **回應時間窗口已在此尚未發佈的 v0.5a 程式碼樹中交付**：incident 時間線欄位、可選且有界的 Node `log.file`、指標、`incident list|show|ack`，以及預設關閉的升級/提醒。Node response hooks 須明確啟用、預設關閉，以固定 argv 與僅含中繼資料的環境執行營運者指令碼；Web / Edge 沒有 hooks。guard 本身不輪替金鑰、不改防火牆。見 [incident response](../incident-response.md) 與[僅記錄日誌的 hook 範例](../examples/hooks/README.md)。
-- **「假成功」欺騙**——讓攻擊者的 AI 可能誤以為已入侵成功的模擬環境——仍**規劃中、未交付**；必須先做安全評估並獲單獨核准，才可 opt-in 實作。見 [deception.md](../deception.md)。
+- **「假成功」欺騙**仍是 v0.6 提案，草案涵蓋 opt-in 模擬環境及書面安全評估。見 [#9 RFC](../rfc-fake-success.md)。
 - **消耗攻擊者的 token** 目前**尚未得到驗證**。實驗性迷宮在模擬中的位元組比為 1:1，低於 3:1 下限；時間比數字來自 25 ms/request 模型，不是對真實 LLM agent 的測量。在完成這項測量之前，不要指望啟用迷宮就能消耗對方 token。見 [exhaust.md](../exhaust.md) 和 [trap-mode.md](../trap-mode.md)。
 - 金絲雀始終 inert。本專案從不使用真實憑證，從不做反向提示注入，也從不去做出站探測。它不會反擊。
 
@@ -32,10 +32,10 @@ An AI-agent honeypot middleware for Node and the edge.
 以下已交付項目均位於尚未發佈的程式碼樹；其餘仍為規劃：
 
 - **主機 honeyfiles（v0.5a）** — **已交付、尚未發佈**：惰性 `seed` 檔案與可選 Linux 存取日誌 `watch`；主機涵蓋範圍取決於營運者的日誌來源。
-- **假成功模擬環境** — **規劃中、未交付**：須安全評估與單獨核准後才可 opt-in 實作。見 [deception.md](../deception.md)。
+- **假成功模擬環境** — #9 的 RFC 與書面安全評估已起草。執行階段實作仍需維護者核准與真實 agent 基準。見 [RFC 草案](../rfc-fake-success.md)。
 - **回應時間窗口（v0.5a）** — **已交付、尚未發佈**：時間線、dwell 指標、incident CLI、有界檔案日誌、可選提醒與連接營運者指令碼的 Node hooks。
 - **隔離誘餌主機** — **規劃中、未交付**：獨立誘餌環境；範圍僅為程式/範本，部署由營運者負責。
-- **真實 agent 的 token 成本評估** — **規劃中、未交付**：模型預算未設定。消耗攻擊者 token 尚未證明；迷宮模擬位元組比仍為 1:1。
+- **真實 agent 的 token 成本評估** — v0.5d 回環評測框架已就緒，可在本機執行 stub 自我檢查。真實 LLM 評測（#11）尚未執行，預算待核准。消耗 token 仍未得到驗證。見[報告範本](../bench-agents-template.md)。
 - **Edge 轉接器（v0.4b）** — **已交付（尚未發佈）**：Web-standard core、Cloudflare Workers、Next.js middleware / Vercel Edge、Deno、Bun 和 Hono-web。
 
 詳細計畫見 [docs/roadmap.md](../roadmap.md)。範圍界線與誠實聲明見 [docs/positioning.md](../positioning.md)。
@@ -70,7 +70,7 @@ node dist/cli/main.js watch --log ./access.log --format combined
 
 `init` 自動辨識框架，預設只列印 unified diff；`--write` 僅新增設定與接入片段，不覆寫檔案，不改應用程式原始碼或 hooks。日誌模式透過環境變數提供 `AG_CANARY_SECRET` 與 `AG_PROJECT_SEED`，或使用 `--config`。`watch --log` 從檔案末尾讀取 combined/common/JSON（`--from-start` 才讀歷史），偵測路徑/查詢中的誘餌命中與 canary 重播。日誌通常沒有標頭與本文，無法看見 Bearer/標頭/本文重播；爬蟲 UA 僅標為未驗證，不做 DNS。日誌模式不觸發 trap/block。見[入口設定與限制](../distribution.md)。
 
-Docker / Compose 與 nginx / Caddy / Traefik 片段已作為**本機原始碼範本（unreleased）**提供：非 root、唯讀根檔案系統，主機連接埠預設只繫結 `127.0.0.1`，detect / alert-only。請自行建置本機映像並在執行時注入密鑰；尚未發佈官方映像。見[本機部署與 SBOM 指南](../../deploy/README.md)。 Helm 仍為 **planned**。真實 AI agent 評測（#11）**尚未執行；預算待定**。
+Docker / Compose 與 nginx / Caddy / Traefik 片段已作為**本機原始碼範本（unreleased）**提供，使用非 root 使用者、唯讀根檔案系統及 detect / alert-only 模式。Compose 宣告 `127.0.0.1:8080` 對應。macOS 上的 Docker 29.5.2 在僅使用內部網路時無法發佈該連接埠。Helm 仍為 **planned**。見[本機部署與 SBOM 指南](../../deploy/README.md)及 [DI-8f 實測記錄](../distribution.md)。
 
 [Workers 範本](../../deploy/workers/README.md) 已在 `deploy/workers/` 實作，是**本機原始碼範本（v0.5c，unreleased）**，僅隨 git 提供，不進入 npm 套件。範本固定 detect-only，在 isolate 內延遲初始化並重用 guard，不設定警示目的地或 StateStore。本儲存庫未部署或發佈 Worker，也未發佈範本產物。先從原始碼建置，再用 `wrangler dev` 本機開發；本機密鑰放在忽略的 `.dev.vars`，營運者自行管理的環境使用 `wrangler secret put AG_CANARY_SECRET` / `wrangler secret put AG_PROJECT_SEED`。不要把密鑰值放入 Wrangler `[vars]`。
 
@@ -491,7 +491,7 @@ curl -s -H "Authorization: Bearer $TOKEN" http://127.0.0.1:3000/api/internal/adm
 
 它不是 WAF、DDoS 防護、身分驗證系統或通用機器人阻擋工具。它不能取代修補程式、最小權限或金鑰衛生。本研究專案不提供正式環境部署，也不保證搜尋引擎行為。
 
-主機涵蓋範圍僅限可選的 seed honeyfiles 與營運者設定的 Linux 日誌；guard 本身看不到檔案讀取。假成功欺騙與隔離誘餌主機仍規劃中、未交付；假成功須安全評估及單獨核准，我們不部署主機。消耗攻擊者 token 尚未證明；真實 agent 評估未設預算。見[定位說明](../positioning.md)與上文[路線圖列表](#路線圖接下來往哪裡走)。
+主機涵蓋範圍僅限可選的 seed honeyfiles 與營運者設定的 Linux 日誌，guard 本身看不到檔案讀取。假成功仍待審查其 RFC 草案並取得真實 agent 基準，隔離誘餌主機仍在規劃中。消耗 token 尚未得到驗證。見[定位說明](../positioning.md)與上文[路線圖列表](#路線圖接下來往哪裡走)。
 
 反向提示注入 / counter-injection（E4）永不進入產品。不做出站探測，也不由 guard 主動向第三方回連；營運者設定的警示 adapters 是唯一的出站通知例外，既有爬蟲身分 DNS 驗證不變。金絲雀始終是 inert HMAC 權杖，不是真實廠商憑證。不使用第三方 honeytoken 服務（Canarytokens 等）；callback canary 僅由營運者自行託管。
 
@@ -517,5 +517,5 @@ v0.4a 已實作以下**明確 opt-in、預設關閉**的整合與控制；預設
 - [Incident response](../incident-response.md) — 時間線、有界日誌、指標、確認、可選提醒與[僅記錄日誌的 hooks](../examples/hooks/README.md)。
 - [Edge 營運指南](../edge.md) — 執行環境接入、StateStore 範例、降級與疑難排解。
 - [Exhaust](../exhaust.md) — 已實作的 opt-in 延遲與實驗性迷宮；上下文消耗（E3）尚未實作；消耗 token 尚未得到驗證。
-- [Deception](../deception.md) — 提高誘餌資料的可信度，讓攻擊者的 agent 可能把它當成真實資料；「假成功」是規劃中的能力，尚未交付。
+- [Deception](../deception.md) — 提高誘餌資料的可信度，讓攻擊者的 agent 可能把它當成真實資料。[假成功 RFC 與書面安全評估](../rfc-fake-success.md)是 v0.6 草案。
 - [設計](../design.md)、[合約](../codex-contract.md)、[KPI](../kpi.md)和[威脅模型](../threat-model.md)。既有文獻僅用於啟發概念；並未複製任何第三方專案程式碼。

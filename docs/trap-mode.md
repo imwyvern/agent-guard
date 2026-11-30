@@ -32,9 +32,14 @@ The circuit checks inspect p99 at most every 250 ms during inspection, using the
 
 Prometheus exports effective `agent_guard_trap_enabled`, the current block count in `agent_guard_trap_blocked`, and current delay concurrency in `agent_guard_trap_delayed`. New event counter series appear when their first event occurs. There are no path labels. `agent_guard_trap_maze_active` counts current maze sessions and is zero while trap is disabled or its circuit is open.
 
+Node and Web export two label-free counters, both initialized to zero in detect mode.
+
+- `agent_guard_trap_maze_served_total` counts D1–D4 decoy responses that embed a maze entry link after the client passes the trap gate.
+- `agent_guard_trap_maze_crawled_total` counts HTTP 200 responses to valid maze requests from gated clients. Invalid nodes, blocks, exhausted budgets, and verified crawler, trusted Web Bot Auth, or allowlist bypasses leave both counts unchanged.
+
 ## Experimental bounded maze
 
-The maze is **experimental** and defaults off. The [v0.3b offline simulation](bench-v0.3b.md) reported time ratios of hundreds-to-one for scripted agents under a 25 ms/request model, but a **1:1 byte ratio**, below the **3:1 floor**. These are simulated agent costs against a host CPU-time proxy, not real LLM latency or billing. There has been **no real-agent measurement**; operators should keep the maze off until their own real-agent measurement justifies its cost. It is a bounded local decoy surface, with no LLM generation or context-poison content (E3 is unimplemented; E4 reverse/counter-injection is forbidden in the product).
+The maze is **experimental** and defaults off. The v0.3b offline simulation reported time ratios of hundreds-to-one for scripted agents under a 25 ms/request model and a **1:1 byte ratio**, below the **3:1 floor**. The v0.5d local harness verifies the maze counters with a scripted fixture. Real LLM measurement for #11 is pending budget approval, and token drain remains unproven. Operators should keep the maze off until their own real-agent measurement justifies its cost. [Offline simulation](bench-v0.3b.md) · [Evaluation report template](bench-agents-template.md).
 
 ```ts
 mode: 'trap',

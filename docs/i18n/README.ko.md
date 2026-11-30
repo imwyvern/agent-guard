@@ -17,7 +17,7 @@ An AI-agent honeypot middleware for Node and the edge.
 - **오늘** HTTP/API 계층에는 격리된 디코이 라우트 다섯 개, MCP 및 GraphQL 디코이와 비활성 카나리아 자격 증명(`AG-CANARY-…`)이 구현되어 있습니다. 런타임 의존성은 없으며 Node ≥20의 Express, Node `http`, Hono, Fastify, Koa와 v0.4b부터의 Web / Edge 어댑터를 제공합니다.
 - **호스트 honeyfile은 이 미릴리스 v0.5a 트리에 구현되어 있습니다**. `agent-guard seed`는 기본적으로 비활성 파일 계획을 출력하고, `--write`는 0600 파일을 생성합니다. 기존 파일을 덮어쓰거나 안전하지 않은 경로/심볼릭 링크를 따라가지 않습니다. 선택적 `watch`는 운영자의 auditd 또는 `inotifywait -e access` 로그를 읽는 Linux 전용 읽기 전용 파서입니다. guard 자체는 읽기를 관찰하지 못합니다. 로그 소스 설정에는 root가 필요할 수 있지만 파서에는 필요하지 않습니다. 외부 프로빙은 없습니다. [seed와 watch](../seed.md)를 참고하세요.
 - **대응 시간 창은 이 미릴리스 v0.5a 트리에 구현되어 있습니다**. 인시던트 타임라인 필드, 선택적 크기 제한 Node `log.file`, 지표, `incident list|show|ack`, 기본 꺼짐 에스컬레이션/리마인더를 제공합니다. Node 응답 훅은 옵트인이며 기본으로 꺼지고, 고정 argv와 메타데이터만 있는 환경으로 운영자 스크립트를 실행합니다. Web / Edge에는 훅이 없습니다. guard 자체는 키를 교체하거나 방화벽을 변경하지 않습니다. [인시던트 대응](../incident-response.md)과 [로그 전용 훅 예제](../examples/hooks/README.md)를 참고하세요.
-- **「가짜 성공」 기만** — 공격자의 AI가 침입에 성공했다고 믿을 수 있는 모의 환경 — 은 **계획 중이며 미구현**입니다. 옵트인 구현 전에 안전성 평가와 별도 승인이 필요합니다. [deception.md](../deception.md)를 참고하세요.
+- **「가짜 성공」 기만**은 v0.6 제안입니다. 초안에는 옵트인 모의 환경과 서면 안전성 평가가 포함되어 있습니다. [#9 RFC](../rfc-fake-success.md)를 참고하세요.
 - **공격자의 토큰을 소모한다**는 주장은 아직 **입증되지 않았습니다**. 실험적 미로의 바이트 비율은 시뮬레이션에서 1:1로, 하한인 3:1에 미치지 못합니다. 시간 비율 수치는 25 ms/request 모델이며 실제 LLM agent를 측정한 결과가 아닙니다. 그 측정이 끝나기 전에는 토큰 소모를 기대하고 미로를 켜지 마세요. [exhaust.md](../exhaust.md)와 [trap-mode.md](../trap-mode.md)를 참고하세요.
 - 카나리아는 비활성 상태입니다. 이 프로젝트는 실제 자격 증명을 사용하지 않고, 리버스 프롬프트 인젝션을 수행하지 않으며, 외부 프로빙도 하지 않습니다. 역공하지 않습니다.
 
@@ -32,10 +32,10 @@ An AI-agent honeypot middleware for Node and the edge.
 아래 구현 항목은 미릴리스 트리에 있으며 나머지는 계획 중입니다.
 
 - **호스트 honeyfile(v0.5a)** — **구현 완료, 미릴리스**: 비활성 `seed` 파일과 선택적 Linux 접근 로그 `watch`. 호스트 범위는 운영자의 로그 소스에 달려 있습니다.
-- **가짜 성공 환경** — **계획 중, 미구현**: 옵트인 구현 전에 안전성 평가와 별도 승인이 필요합니다. [deception.md](../deception.md)를 참고하세요.
+- **가짜 성공 환경** — #9의 RFC와 서면 안전성 평가 초안이 마련되었습니다. 런타임 구현에는 유지보수자의 승인과 실제 agent 기준 측정이 필요합니다. [RFC 초안](../rfc-fake-success.md)을 참고하세요.
 - **대응 시간 창(v0.5a)** — **구현 완료, 미릴리스**: 타임라인, dwell 지표, incident CLI, 크기가 제한된 파일 로그, 선택적 리마인더와 운영자 스크립트용 Node 훅.
 - **격리된 디코이 호스트** — **계획 중, 미구현**: 별도 디코이 환경. 범위는 프로그램/템플릿뿐이며 배포는 운영자가 합니다.
-- **실제 agent 토큰 비용 평가** — **계획 중, 미구현**: 모델 예산이 정해지지 않았습니다. 공격자의 토큰 소모는 입증되지 않았고 미로 시뮬레이션 바이트 비율은 여전히 1:1입니다.
+- **실제 agent 토큰 비용 평가** — v0.5d 루프백 평가 도구로 로컬 스텁 자체 점검을 실행할 수 있습니다. 실제 LLM 평가(#11)는 예산 승인 대기 중이며 아직 실행되지 않았습니다. 토큰 소모는 입증되지 않았습니다. [보고서 템플릿](../bench-agents-template.md)을 참고하세요.
 - **Edge 어댑터(v0.4b)** — **구현 완료(미릴리스)**: Web 표준 코어, Cloudflare Workers, Next.js middleware / Vercel Edge, Deno, Bun, Hono-web.
 
 자세한 계획은 [docs/roadmap.md](../roadmap.md)에 있습니다. 범위와 정직한 주장은 [docs/positioning.md](../positioning.md)에 있습니다.
@@ -70,7 +70,7 @@ node dist/cli/main.js watch --log ./access.log --format combined
 
 `init`는 프레임워크를 감지하고 기본적으로 unified diff만 출력합니다. `--write`는 설정과 연결 예제만 새로 만들며 기존 파일, 앱 소스, hooks를 수정하지 않습니다. 로그 모드에는 환경 변수 `AG_CANARY_SECRET`, `AG_PROJECT_SEED` 또는 `--config`를 지정하세요. `watch --log`는 combined/common/JSON 로그 끝에서 시작하고(`--from-start`로 과거 기록 읽기), 경로와 쿼리의 디코이 접근 및 canary 재사용을 감지합니다. 로그에는 보통 헤더와 본문이 없어 Bearer/헤더/본문 재사용은 볼 수 없습니다. 크롤러 UA는 미검증으로 표시하고 DNS는 사용하지 않습니다. 로그 모드는 trap/block을 실행하지 않습니다. [설정 및 제한](../distribution.md)을 참고하세요.
 
-Docker / Compose와 nginx / Caddy / Traefik 설정 예제를 **로컬 소스 템플릿(unreleased)**으로 제공합니다. 비 root 사용자, 읽기 전용 루트 파일 시스템을 사용하고 호스트 포트는 기본적으로 `127.0.0.1`에만 바인딩하며 detect / alert-only를 유지합니다. 로컬 이미지를 직접 빌드하고 비밀 값은 실행 시 주입하세요. 공식 이미지는 게시되지 않았습니다. [로컬 배포 및 SBOM 가이드](../../deploy/README.md)를 참고하세요. Helm은 계속 **planned**입니다. 실제 AI agent 평가(#11)는 **아직 실행하지 않았으며 예산 대기 중**입니다.
+Docker / Compose와 nginx / Caddy / Traefik 설정 예제를 **로컬 소스 템플릿(unreleased)**으로 제공합니다. 비 root 사용자, 읽기 전용 루트 파일 시스템, detect / alert-only 모드를 사용합니다. Compose 설정은 `127.0.0.1:8080` 매핑을 선언합니다. macOS의 Docker 29.5.2에서는 내부 네트워크만 연결한 구성에서 해당 포트가 게시되지 않았습니다. Helm은 계속 **planned**입니다. [로컬 배포 및 SBOM 가이드](../../deploy/README.md)와 [DI-8f 확인 결과](../distribution.md)를 참고하세요.
 
 [Workers 템플릿](../../deploy/workers/README.md)은 `deploy/workers/`에 구현된 **로컬 소스 템플릿(v0.5c, unreleased)**입니다. git으로만 제공하며 npm 패키지에는 포함하지 않습니다. detect-only를 고정하고 isolate 안에서 guard를 지연 초기화해 재사용합니다. 알림 대상이나 StateStore는 설정하지 않습니다. 이 저장소는 Worker를 배포하거나 게시하지 않았고 템플릿 산출물도 게시하지 않았습니다. 소스에서 빌드한 뒤 `wrangler dev`로 로컬 개발하세요. 로컬 비밀 값은 무시되는 `.dev.vars`에 두고, 운영자가 관리하는 환경에서는 `wrangler secret put AG_CANARY_SECRET` / `wrangler secret put AG_PROJECT_SEED`를 사용하세요. Wrangler `[vars]`에는 비밀 값을 넣지 마세요.
 
@@ -491,7 +491,7 @@ v0.3b부터 `npm run bench:exhaust-sim`은 스크립트화된 탐욕 agent를 �
 
 WAF, DDoS 방어, 인증 시스템이나 범용 봇 차단기가 아닙니다. 패치, 최소 권한, 비밀 위생을 대체하지 않습니다. 이 연구 프로젝트는 프로덕션 배포를 제공하지 않으며 검색 엔진의 동작을 보장하지 않습니다.
 
-호스트 범위는 선택적 seed honeyfile과 운영자가 설정한 Linux 로그로 제한되며 guard 자체는 파일 읽기를 볼 수 없습니다. 가짜 성공과 격리 디코이 호스트는 계획 중이며 미구현입니다. 가짜 성공에는 안전성 평가와 별도 승인이 필요하고 이 프로젝트는 호스트를 배포하지 않습니다. 공격자의 토큰 소모는 입증되지 않았으며 실제 agent 평가 예산도 미정입니다. [포지셔닝](../positioning.md)과 위 [로드맵 목록](#로드맵-앞으로의-방향)을 참고하세요.
+호스트 범위는 선택적 seed honeyfile과 운영자가 설정한 Linux 로그로 제한되며 guard 자체는 파일 읽기를 볼 수 없습니다. 가짜 성공은 RFC 초안 검토와 실제 agent 기준 측정을 기다리고 있습니다. 격리 디코이 호스트는 계획 중입니다. 토큰 소모는 입증되지 않았습니다. [포지셔닝](../positioning.md)과 위 [로드맵 목록](#로드맵-앞으로의-방향)을 참고하세요.
 
 리버스 프롬프트 인젝션 / counter-injection(E4)은 제품에 절대 포함하지 않습니다. 외부 프로빙이나 guard가 제3자에게 먼저 보내는 콜백은 수행하지 않습니다. 운영자가 설정한 알림 어댑터만 외부 알림 전송의 예외이며, 기존 크롤러 신원 확인용 DNS 검증은 유지합니다. 카나리아는 비활성 HMAC 토큰이며 실제 벤더 자격 증명을 사용하지 않습니다. 제3자 honeytoken 서비스(Canarytokens 등)를 사용하지 않으며 콜백 카나리아는 운영자가 직접 호스팅해야 합니다.
 
@@ -517,5 +517,5 @@ v0.4a는 다음 연동과 제어를 **명시적 옵트인, 기본 꺼짐**으로
 - [인시던트 대응](../incident-response.md) — 타임라인, 크기가 제한된 로그, 지표, 확인, 선택적 리마인더와 [로그 전용 훅](../examples/hooks/README.md).
 - [Edge 운영 가이드](../edge.md) — 런타임 연결, StateStore 예제, 기능 축소와 문제 해결.
 - [Exhaust](../exhaust.md) — 구현된 옵트인 지연과 실험적 미로. 컨텍스트 소모(E3)는 아직 구현되지 않았습니다. 토큰 소모는 입증되지 않았습니다.
-- [Deception](../deception.md) — 디코이 데이터의 신뢰도를 높여 공격자의 agent가 이를 실제 데이터로 여길 수 있게 합니다. 「가짜 성공」은 계획 중이며 아직 제공되지 않습니다.
+- [Deception](../deception.md) — 디코이 데이터의 신뢰도를 높여 공격자의 agent가 이를 실제 데이터로 여길 수 있게 합니다. [가짜 성공 RFC와 서면 안전성 평가](../rfc-fake-success.md)는 v0.6 초안입니다.
 - [설계](../design.md), [계약](../codex-contract.md), [KPI](../kpi.md), [위협 모델](../threat-model.md). 선행 사례는 개념만 참고했으며, 제3자 프로젝트 코드는 복사하지 않았습니다.
