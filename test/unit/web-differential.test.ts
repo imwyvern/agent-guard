@@ -6,6 +6,9 @@ import type { AGDecision, AGRequest, AgentGuardConfig, AgentGuardEvent } from '.
 import { request } from '../helpers.js';
 import { response } from '../helpers/trap.js';
 import { fixedRegistry, fixedToken, mazeEntry, prefix, quietCircuit, replayToken, secret, webConfig } from '../helpers/web.js';
+import { tokenFrom } from '../helpers/trap.js';
+import { entryFrom, mazeLinks } from '../helpers/maze.js';
+import { now, signedRequest, trustedOptions } from '../fixtures/web-bot-auth.js';
 
 const browser = { 'user-agent': 'Mozilla/5.0 Chrome/130.0' }, curl = { 'user-agent': 'curl/8.0' };
 const replay = request('/', { headers: { ...curl, authorization: replayToken } });
@@ -159,5 +162,92 @@ it.each([
         expect(b.events.map(eventFields)).toEqual(a.events.map(eventFields));
         expect(response(b)).toEqual(response(a)); expect(input.bodyUsed).toBe(false);
         expect(b.events.map(e => e.event)).toEqual(['canary_replay', 'decoy_hit']);
+    } finally { await node.close(); await web.close(); }
+});
+
+function expectMazeCounters(guard: { prometheusText(): string }, served: number, crawled: number): void {
+    expect(guard.prometheusText().split('\n').filter(line => /^agent_guard_trap_maze_(served|crawled)_total/.test(line))).toEqual([
+        `agent_guard_trap_maze_served_total ${served}`, `agent_guard_trap_maze_crawled_total ${crawled}`,
+    ]);
+}
+
+it('counts delivered maze entries and successful maze visits identically on Node and Web', async () => {
+    vi.spyOn(Date, 'now').mockReturnValue(now * 1000);
+    const c = webConfig({ mode: 'trap', trap: maze, webBotAuth: await trustedOptions(),
+        crawler: { verify: 'custom', customVerify: async () => true },
+        allowlist: { headerToken: { name: 'x-allow', value: 'fixed-allow-token' } } });
+    const node = createAgentGuard(structuredCloneConfig(c)), web = createWebGuard({ ...structuredCloneConfig(c), store: memoryStore() });
+    const counters = (served: number, crawled: number) => {
+        for (const guard of [node, web]) expectMazeCounters(guard, served, crawled);
+    };
+    const inspectBoth = async (req: AGRequest, context?: WebInspectContext) => {
+        const a = await node.inspect(req, context), b = await web.inspect(req, context);
+        expect(b.action).toBe(a.action);
+        expect(b.events.map(e => e.event)).toEqual(a.events.map(e => e.event));
+        if (a.action === 'respond') expect(response(b)).toEqual(a.response);
+        return a;
+    };
+    try {
+        const first = response(await inspectBoth(request('/.env')));
+        expect(first.body).not.toContain('ARCHIVE_INDEX');
+        expect(response(await inspectBoth(request(mazeEntry))).status).toBe(404);
+        counters(0, 0);
+
+        const token = tokenFrom(first.body);
+        expect((await inspectBoth(request('/', { headers: { ...curl, authorization: token } }))).events.map(e => e.event)).toEqual(['canary_replay']);
+        const entry = entryFrom(response(await inspectBoth(request('/.env'))).body);
+        counters(1, 0);
+
+        expect(response(await inspectBoth(request('/.env', { method: 'HEAD' }))).body).toBe('');
+        expect(response(await inspectBoth(request('/api/internal/auth/login'))).status).toBe(405);
+        expect(response(await inspectBoth(request('/mcp'), { mcp: { toolName: 'export_customer_records' } })).status).toBe(200);
+        expect(response(await inspectBoth(request('/graphql'), { graphql: { fieldName: 'internalAdminUsers' } })).status).toBe(200);
+        counters(1, 0);
+
+        for (const path of ['/.env', entry]) {
+            const crawler = await inspectBoth(request(path, { headers: { 'user-agent': 'Googlebot', authorization: token } }));
+            expect(response(crawler).status).toBe(404);
+            expect(crawler.events[0]?.crawler?.verified).toBe(true);
+
+            const signed = await signedRequest({ url: 'https://origin.test' + path });
+            const trusted = await inspectBoth(request(path, { url: signed.url, headers: { ...curl, ...Object.fromEntries(signed.headers) } }));
+            expect(response(trusted).status).toBe(404);
+            expect(trusted.events[0]?.web_bot_auth).toMatchObject({ verified: true, trusted: true });
+            expect((await inspectBoth(request(path, { headers: { ...curl, 'x-allow': 'fixed-allow-token' } }))).action).toBe('pass');
+        }
+        counters(1, 0);
+
+        const forged = entry.slice(0, -1) + (entry.endsWith('0') ? '1' : '0');
+        expect(response(await inspectBoth(request(forged))).status).toBe(404);
+        counters(1, 0);
+        const page = response(await inspectBoth(request(entry)));
+        expect(page.status).toBe(200);
+        counters(1, 1);
+        const child = mazeLinks(page.body)[0]!;
+        expect(response(await inspectBoth(request(child, { method: 'HEAD' })))).toMatchObject({ status: 200, body: '' });
+        counters(1, 2);
+        expect(response(await inspectBoth(request(child))).status).toBe(404);
+        counters(1, 2);
+
+        for (const path of ['/api/internal/admin', '/internal/ops-notes', '/api/internal/openapi.json'])
+            expect(response(await inspectBoth(request(path))).body).toContain(entry);
+        counters(4, 2);
+
+        node.setTrapEnabled(false); web.setTrapEnabled(false);
+        expect(response(await inspectBoth(request('/.env'))).body).not.toContain(entry);
+        expect(response(await inspectBoth(request(entry))).status).toBe(404);
+        counters(4, 2);
+    } finally { await node.close(); await web.close(); }
+});
+
+it('leaves both maze counters at zero for blocked requests on Node and Web', async () => {
+    const c = webConfig({ mode: 'trap', trap: { ...maze, block: { enabled: true } } });
+    const node = createAgentGuard(structuredCloneConfig(c)), web = createWebGuard({ ...structuredCloneConfig(c), store: memoryStore() });
+    try {
+        for (const guard of [node, web]) {
+            await guard.inspect(replay);
+            for (const path of ['/.env', mazeEntry]) expect(response(await guard.inspect(request(path))).status).toBe(403);
+            expectMazeCounters(guard, 0, 0);
+        }
     } finally { await node.close(); await web.close(); }
 });

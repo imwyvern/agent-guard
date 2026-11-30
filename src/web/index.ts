@@ -70,6 +70,7 @@ export function createWebGuard(input: WebGuardConfig): WebGuard {
     const decoys = new WebDecoys(config, registry), state = new WebState(input.store, config), trap = new WebTrap(config), metrics = new Metrics();
     const webBotAuth = config.webBotAuth?.enabled === true ? new WebBotAuthVerifier(config.webBotAuth) : undefined;
     const maze = config.mode === 'trap' && config.trap?.maze?.enabled ? new WebMaze(config, state) : undefined;
+    let mazeServed = 0, mazeCrawled = 0;
     const patterns = (config.allowlist?.uaPatterns ?? []).filter(boundedUAPattern);
     if (!input.store) console.warn('agent-guard Web: incident correlation, trap.rateLimit, trap.block, timing scores and maze session admission are off until a StateStore is provided');
     const emit = (event: AgentGuardEvent): void => {
@@ -183,12 +184,16 @@ export function createWebGuard(input: WebGuardConfig): WebGuard {
                 }
                 const page = await maze!.respond(req.path, key, req.method === 'HEAD');
                 if (page.spent) { const event = sanitizeEvent(make('exhaust_budget_spent', 'high', result.score ?? 0)); events.push(event); emit(event); alerts.enqueue(event); enqueued = true; }
+                if (page.response.status === 200) mazeCrawled++;
                 return { action: 'respond', response: page.response, events };
             }
             if (decoyHit) {
-                const response = id === 'MCP' ? { status: 200, headers: decoyHeaders('application/json'), body: JSON.stringify({ error: 'permission denied' }) } : id === 'GQL' ? graphqlForbiddenResponse() : await decoys.respond(id, req, result.gated && input.store ? await maze?.entry() : undefined);
+                const mazeEntry = result.gated && input.store && id !== 'D5' && req.method !== 'HEAD' ? await maze?.entry() : undefined;
+                const response = id === 'MCP' ? { status: 200, headers: decoyHeaders('application/json'), body: JSON.stringify({ error: 'permission denied' }) } :
+                    id === 'GQL' ? graphqlForbiddenResponse() : await decoys.respond(id, req, mazeEntry);
                 if (result.gated && input.store) await trap.delay();
                 if (req.method === 'HEAD') response.body = '';
+                if (mazeEntry) mazeServed++;
                 return { action: 'respond', response, events };
             }
             return { action: 'pass', events };
@@ -206,7 +211,9 @@ export function createWebGuard(input: WebGuardConfig): WebGuard {
             if (decision.action === 'pass') return null;
             return new Response(request.method === 'HEAD' || decision.response.status === 204 ? null : decision.response.body, { status: decision.response.status, headers: decision.response.headers });
         },
-        prometheusText: () => metrics.prometheusText(state.clientCount, state.timingCount, { enabled: trap.enabled, blocked: state.blocked, delayed: trap.delayed, mazeActive: trap.enabled ? maze?.active ?? 0 : 0 }),
+        prometheusText: () => metrics.prometheusText(state.clientCount, state.timingCount, {
+            enabled: trap.enabled, blocked: state.blocked, delayed: trap.delayed, mazeActive: trap.enabled ? maze?.active ?? 0 : 0, mazeServed, mazeCrawled,
+        }),
         setTrapEnabled: enabled => trap.setEnabled(enabled),
         async close() { closed = true; trap.setEnabled(false); await alerts.close(); },
     };

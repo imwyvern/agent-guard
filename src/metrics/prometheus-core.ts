@@ -42,6 +42,8 @@ export function prometheusText(data: AgentGuardMetrics, events: Readonly<Record<
     metric('agent_guard_trap_blocked', 'Client keys currently retained in the block LRU.', 'gauge', `agent_guard_trap_blocked ${trap?.blocked ?? 0}`);
     metric('agent_guard_trap_delayed', 'Requests currently awaiting an extra trap delay.', 'gauge', `agent_guard_trap_delayed ${trap?.delayed ?? 0}`);
     metric('agent_guard_trap_maze_active', 'Current maze sessions; zero while disabled.', 'gauge', `agent_guard_trap_maze_active ${trap?.enabled ? trap.mazeActive ?? 0 : 0}`);
+    metric('agent_guard_trap_maze_served_total', 'Total decoy responses that embedded a maze entry link.', 'counter', `agent_guard_trap_maze_served_total ${trap?.mazeServed ?? 0}`);
+    metric('agent_guard_trap_maze_crawled_total', 'Total maze pages served to gated clients following maze links.', 'counter', `agent_guard_trap_maze_crawled_total ${trap?.mazeCrawled ?? 0}`);
     if (summaries) lines.push(...summaries.alert.text('agent_guard_time_to_alert_seconds', 'Time from first touch to first successful incident alert in seconds.'),
         ...summaries.dwell.text('agent_guard_incident_dwell_seconds', 'Time from first touch to each emitted event carrying incident dwell in seconds.'));
     return lines.join('\n') + '\n';

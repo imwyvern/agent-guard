@@ -3,6 +3,7 @@ import { expect, it, vi } from 'vitest';
 import { createAgentGuard, prometheusHandler } from '../../src/index.js';
 import { listenLocal } from '../../examples/shared/loopback.js';
 import { config, request, verifiedResolver } from '../helpers.js';
+import { createWebGuard, memoryStore } from '../../src/web/index.js';
 
 function parse(text: string) {
     const help = new Map<string, string>(), types = new Map<string, string>(), samples = new Map<string, number>();
@@ -50,6 +51,24 @@ it('exports documented Prometheus 0.0.4 counters and gauges before any requests'
         expect(samples.get('agent_guard_inspect_latency_seconds{quantile="0.99"}')).toBe(0);
         expect([...samples.values()].every(value => value === 0)).toBe(true);
     } finally { await guard.close(); }
+});
+
+it('exports one unlabeled, zero-valued sample per maze counter in detect mode on Node and Web', async () => {
+    const node = createAgentGuard(config()), web = createWebGuard({ ...config(), mode: undefined, crawler: undefined, store: memoryStore() });
+    try {
+        for (const guard of [node, web]) {
+            await guard.inspect(request('/.env'));
+            const { help, types, samples } = parse(guard.prometheusText());
+            for (const [name, description] of [
+                ['agent_guard_trap_maze_served_total', 'Total decoy responses that embedded a maze entry link.'],
+                ['agent_guard_trap_maze_crawled_total', 'Total maze pages served to gated clients following maze links.'],
+            ] as const) {
+                expect(help.get(name)).toBe(description);
+                expect(types.get(name)).toBe('counter');
+                expect([...samples].filter(([key]) => key.startsWith(name))).toEqual([[name, 0]]);
+            }
+        }
+    } finally { await node.close(); await web.close(); }
 });
 
 it('counts inspected requests and every event type without exporting paths or client labels', async () => {

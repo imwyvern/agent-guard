@@ -70,6 +70,7 @@ export function createAgentGuard(config: AgentGuardConfig): AgentGuard {
     const incidents = new Incidents(config.incident?.windowMs), tracing = new CanaryTracing(), timing = new Timing();
     const trap = new Trap(config.mode, config.trap);
     const maze = config.mode === 'trap' && config.trap?.maze?.enabled ? new Maze(config) : undefined;
+    let mazeServed = 0, mazeCrawled = 0;
     const callbacks = config.canary.callback ? new CallbackCanaries(config) : undefined;
     const emit = (e: AgentGuardEvent): void => {
         if (e.incident && (e.event === 'alert_sent' || e.event === 'alert_failed')) {
@@ -214,6 +215,7 @@ export function createAgentGuard(config: AgentGuardConfig): AgentGuard {
                     }
                     const result = maze!.respond(req.path, key, req.method === 'HEAD');
                     if (result.spent) push(make('exhaust_budget_spent', 'high'));
+                    if (result.response.status === 200) mazeCrawled++;
                     return { action: 'respond', response: result.response, events };
                 }
                 if (trap.blocked(key) && !verified?.verified) {
@@ -232,11 +234,14 @@ export function createAgentGuard(config: AgentGuardConfig): AgentGuard {
                     const gated = id !== 'MCP' && id !== 'GQL' && trap.enabled && trap.gated(key, state.score, previousScore);
                     if (gated && trap.limited(key))
                         return { action: 'respond', response: trapResponse(429, req.method === 'HEAD'), events };
-                    const response = id === 'MCP' ? { status: 200, headers: decoyHeaders('application/json'), body: JSON.stringify({ error: 'permission denied' }) } : id === 'GQL' ? graphqlForbiddenResponse() : await decoys.respond(id, req, gated ? maze?.entry : undefined);
+                    const mazeEntry = gated && id !== 'D5' && req.method !== 'HEAD' ? maze?.entry : undefined;
+                    const response = id === 'MCP' ? { status: 200, headers: decoyHeaders('application/json'), body: JSON.stringify({ error: 'permission denied' }) } :
+                        id === 'GQL' ? graphqlForbiddenResponse() : await decoys.respond(id, req, mazeEntry);
                     if (gated) await trap.delay();
                     if (req.method === 'HEAD')
                         response.body = '';
                     if (response.body) tracing.delivered(response.body, registry);
+                    if (mazeEntry) mazeServed++;
                     return { action: 'respond', response, events };
                 }
                 if (probe)
@@ -254,7 +259,9 @@ export function createAgentGuard(config: AgentGuardConfig): AgentGuard {
         robotsLines: () => robotsLines([...decoys.disallowed(), ...(trap.enabled && maze ? [maze.prefix] : [])]),
         htmlCommentFor: path => config.lures?.htmlComment && config.lures.htmlComment.paths.includes(path) ? htmlComment(decoys.paths.D3[0]!) : null,
         metrics: () => metrics.snapshot(),
-        prometheusText: () => metrics.prometheusText(clients.size, timing.size, { ...trap.snapshot(), mazeActive: trap.enabled ? maze?.size ?? 0 : 0 }),
+        prometheusText: () => metrics.prometheusText(clients.size, timing.size, {
+            ...trap.snapshot(), mazeActive: trap.enabled ? maze?.size ?? 0 : 0, mazeServed, mazeCrawled,
+        }),
         setTrapEnabled: enabled => trap.setEnabled(enabled),
         async close() { closed = true; escalation?.close(); trap.close(); await Promise.all([hooks?.close(), alerts.close()]); },
     };
