@@ -54,6 +54,14 @@
         "id": { "type": "string", "pattern": "^[a-f0-9]{12}$" }
       }
     },
+    "deception": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["layer"],
+      "properties": {
+        "layer": { "type": "integer", "enum": [1, 2, 3] }
+      }
+    },
     "severity": {
       "enum": [
         "debug",

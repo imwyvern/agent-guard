@@ -2,6 +2,7 @@ import type { WebBotAuthOptions, WebBotAuthReason } from './crawler/web-bot-auth
 
 export type Severity = 'debug' | 'info' | 'medium' | 'high' | 'critical';
 export type DecoyId = 'D1' | 'D2' | 'D3' | 'D4' | 'D5';
+export type DeceptionLayer = 1 | 2 | 3;
 export type UAClass = 'browser' | 'automation' | 'verified_crawler' | 'spoofed_crawler' | 'declared_ai_crawler' | 'unknown';
 export interface AGRequest {
     method: string;
@@ -75,6 +76,8 @@ export interface AgentGuardEvent {
     };
     /** Opt-in correlation for decoys and replays sharing the deployment persona. */
     persona?: { id: string };
+    /** Opt-in observation of a layered decoy or its canary replay. */
+    deception?: { layer: DeceptionLayer };
     honeyfile?: {
         path: string;
         placement: string;
@@ -186,7 +189,7 @@ export interface AgentGuardConfig {
     /** Required seed for deterministic fake data; no default. */ projectSeed: string;
     deception?: {
         /** Default false; shares synthetic metadata across decoy bodies. */ persona?: boolean;
-        /** Reserved option; accepted and ignored until layered leaks are implemented. */ layers?: boolean;
+        /** Default false; adds observational backup layers to enabled D3 routes. */ layers?: boolean;
     };
     incident?: {
         /** Fixed window from first_seen; default 900000 ms (15 minutes). 0 disables correlation. */ windowMs?: number;

@@ -28,7 +28,7 @@ export class Dispatcher {
     }
     enqueue(event: AgentGuardEvent, dedupeKey?: string): boolean {
         if (!this.accepts(event)) return false;
-        const key = dedupeKey ?? [event.event, event.decoy?.id ?? event.canary?.id, event.req.client_key].join('|');
+        const key = dedupeKey ?? [event.event, event.decoy?.id ?? event.canary?.id, event.req.client_key, ...(event.deception ? [event.deception.layer] : [])].join('|');
         if (this.seen.get(key)) {
             for (const channel of this.channels)
                 channel.deduped++;

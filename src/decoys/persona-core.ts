@@ -46,5 +46,5 @@ export async function personaAsync(seed: string, crypto: Pick<AsyncCryptoProvide
 
 /** Only placements sharing this deployment's persona receive correlation metadata. */
 export function personaMetadata(value: Persona | undefined, placement: string): { persona?: { id: string } } {
-    return value && ['D1:', 'D3:', 'D4:', 'honeyfile:'].some(prefix => placement.startsWith(prefix)) ? { persona: { id: value.id } } : {};
+    return value && ['D1:', 'D3:', 'D4:', 'honeyfile:', 'deception:L2:', 'deception:L3:'].some(prefix => placement.startsWith(prefix)) ? { persona: { id: value.id } } : {};
 }

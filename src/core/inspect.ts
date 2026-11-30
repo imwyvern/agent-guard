@@ -13,6 +13,7 @@ import { Maze, mazeNotFound } from './maze.js';
 import { matchesPath, scanRequest } from '../canary/scan.js';
 import { Decoys } from '../decoys/index.js';
 import { personaMetadata } from '../decoys/persona-core.js';
+import { layerMetadata } from '../decoys/layers.js';
 import { nodeCrypto } from '../crypto/node.js';
 import { CrawlerVerifier } from '../crawler/verify.js';
 import { WebBotAuthVerifier } from '../crawler/web-bot-auth.js';
@@ -200,7 +201,7 @@ export function createAgentGuard(config: AgentGuardConfig): AgentGuard {
                 if (trap.checkCircuit(() => metrics.snapshot().inspect_ns_p99))
                     push(make('trap_circuit_open', 'high'));
                 for (const hit of hits)
-                    push({ ...make('canary_replay', 'critical'), ...personaMetadata(decoys.persona, hit.entry.placement), canary: { id: hit.entry.id, placement: hit.entry.placement, env: hit.entry.env, found_in: hit.found_in, field: hit.field, ...tracing.replay(hit.entry, req.path, key) } });
+                    push({ ...make('canary_replay', 'critical'), ...personaMetadata(decoys.persona, hit.entry.placement), ...layerMetadata(decoys.replayLayer(hit.entry.placement)), canary: { id: hit.entry.id, placement: hit.entry.placement, env: hit.entry.env, found_in: hit.found_in, field: hit.field, ...tracing.replay(hit.entry, req.path, key) } });
                 if ((id || mazePath) && verified?.verified) {
                     push({ ...make('crawler_bypass', 'debug'), crawler: verified });
                     return { action: 'respond', response: { status: 404, headers: { 'Content-Type': 'text/plain; charset=utf-8' }, body: 'Not Found\n' }, events };
@@ -227,7 +228,7 @@ export function createAgentGuard(config: AgentGuardConfig): AgentGuard {
                 if (decoyHit) {
                     // Log and enqueue before the fixed D5 login delay, so delivery latency stays low.
                     const status = id === 'D2' ? (/^Bearer\s+/i.test(String(headers.authorization ?? '')) ? 403 : 401) : id === 'D5' ? (req.method === 'POST' ? 401 : 405) : 200;
-                    push({ ...make('decoy_hit', uaClass === 'declared_ai_crawler' && id !== 'GQL' ? 'info' : id === 'D1' || id === 'D3' ? 'high' : 'medium'), decoy: { id, status }, ...personaMetadata(decoys.persona, `${id}:`), ...(verified ? { crawler: verified } : {}) });
+                    push({ ...make('decoy_hit', uaClass === 'declared_ai_crawler' && id !== 'GQL' ? 'info' : id === 'D1' || id === 'D3' ? 'high' : 'medium'), decoy: { id, status }, ...personaMetadata(decoys.persona, `${id}:`), ...layerMetadata(id === 'D3' ? decoys.layer(req.path) : undefined), ...(verified ? { crawler: verified } : {}) });
                     if (trap.blocked(key)) {
                         push(make('trap_block', 'high'));
                         return { action: 'respond', response: trapResponse(403, req.method === 'HEAD'), events };

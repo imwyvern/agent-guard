@@ -63,7 +63,7 @@ describe.each(engines)('P-2 / P-4 %s persona runtime', engine => {
         } finally { await guard.close(); }
     });
 
-    it.each([undefined, {}, { persona: false }, { layers: true }, { persona: false, layers: true }])('keeps v0.5c response bytes and omits persona with %j', async deception => {
+    it.each([undefined, {}, { persona: false }])('keeps v0.5c response bytes and omits persona with %j', async deception => {
         const guard = guardFor(engine, { deception });
         try {
             expect(await guard.inspect(request('/ordinary', { headers: {} }))).toEqual({ action: 'pass', events: [] });
@@ -80,7 +80,7 @@ describe.each(engines)('P-2 / P-4 %s persona runtime', engine => {
     });
 
     it('leaves D2/D5 reject-only and keeps maze and layer paths disabled', async () => {
-        const guard = guardFor(engine, { deception: { persona: true, layers: true } });
+        const guard = guardFor(engine, { deception: { persona: true } });
         try {
             for (const path of [paths[1]!, paths[4]!]) {
                 const decision = await guard.inspect(request(path)), result = response(decision);

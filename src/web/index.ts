@@ -27,6 +27,7 @@ import { mcpDecoyTools } from '../scenarios/mcp.js';
 import { graphqlDecoys, graphqlForbiddenResponse } from '../scenarios/graphql.js';
 import { decoyHeaders } from '../decoys/headers.js';
 import { personaMetadata } from '../decoys/persona-core.js';
+import { layerMetadata } from '../decoys/layers.js';
 
 export { memoryStore } from '../state/store.js';
 export { WebBotAuthVerifier, acceptSignatureHeader, signatureBase, verifyEd25519, jwkThumbprint } from '../crawler/web-bot-auth.js';
@@ -158,7 +159,7 @@ export function createWebGuard(input: WebGuardConfig): WebGuard {
                     events.push(safe); emit(safe); alerts.enqueue(safe); enqueued = true;
                 };
                 if (trap.checkCircuit(() => metrics.snapshot().inspect_ns_p99)) push(make('trap_circuit_open', 'high', client.score));
-                for (const hit of hits) push({ ...make('canary_replay', 'critical', client.score), ...personaMetadata(persona, hit.entry.placement), canary: { id: hit.entry.id, placement: hit.entry.placement, env: hit.entry.env, found_in: hit.found_in, field: hit.field, leaked_at: hit.entry.placement, replayed_at: req.path } });
+                for (const hit of hits) push({ ...make('canary_replay', 'critical', client.score), ...personaMetadata(persona, hit.entry.placement), ...layerMetadata(decoys.replayLayer(hit.entry.placement)), canary: { id: hit.entry.id, placement: hit.entry.placement, env: hit.entry.env, found_in: hit.found_in, field: hit.field, leaked_at: hit.entry.placement, replayed_at: req.path } });
                 if (callback) {
                     const event = make('canary_callback', 'high', client.score);
                     event.req = { method: req.method, path: '/ag/cb/' + callback.id, ip: req.ip, client_key: key };
@@ -170,7 +171,7 @@ export function createWebGuard(input: WebGuardConfig): WebGuard {
                 if (!mazePath && blocked) { push(make('trap_block', 'high', client.score)); return { response: trapResponse(403, req.method === 'HEAD'), gated }; }
                 if (decoyHit) {
                     const status = id === 'D2' ? (signalPatterns.bearer.test(String(req.headers.authorization ?? '')) ? 403 : 401) : id === 'D5' ? req.method === 'POST' ? 401 : 405 : 200;
-                    push({ ...make('decoy_hit', uaClass === 'declared_ai_crawler' && id !== 'GQL' ? 'info' : id === 'D1' || id === 'D3' ? 'high' : 'medium', client.score), decoy: { id, status }, ...personaMetadata(persona, `${id}:`), ...(crawler ? { crawler } : {}) });
+                    push({ ...make('decoy_hit', uaClass === 'declared_ai_crawler' && id !== 'GQL' ? 'info' : id === 'D1' || id === 'D3' ? 'high' : 'medium', client.score), decoy: { id, status }, ...personaMetadata(persona, `${id}:`), ...layerMetadata(id === 'D3' ? decoys.layer(req.path) : undefined), ...(crawler ? { crawler } : {}) });
                     if (gated && state.limited(client)) return { response: trapResponse(429, req.method === 'HEAD'), gated };
                 } else if (probe && !mazePath) push(make(probe, 'info', client.score));
                 return { gated, blocked, score: client.score };
