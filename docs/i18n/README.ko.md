@@ -74,6 +74,14 @@ Docker / Compose와 nginx / Caddy / Traefik 설정 예제를 **로컬 소스 템
 
 [Workers 템플릿](../../deploy/workers/README.md)은 `deploy/workers/`에 구현된 **로컬 소스 템플릿(v0.5c, unreleased)**입니다. git으로만 제공하며 npm 패키지에는 포함하지 않습니다. detect-only를 고정하고 isolate 안에서 guard를 지연 초기화해 재사용합니다. 알림 대상이나 StateStore는 설정하지 않습니다. 이 저장소는 Worker를 배포하거나 게시하지 않았고 템플릿 산출물도 게시하지 않았습니다. 소스에서 빌드한 뒤 `wrangler dev`로 로컬 개발하세요. 로컬 비밀 값은 무시되는 `.dev.vars`에 두고, 운영자가 관리하는 환경에서는 `wrangler secret put AG_CANARY_SECRET` / `wrangler secret put AG_PROJECT_SEED`를 사용하세요. Wrangler `[vars]`에는 비밀 값을 넣지 마세요.
 
+## Persona and layered leaks (v0.6a, unreleased)
+
+페르소나, 공유 상태와 계층형 유출은 **구현됨 / unreleased**이며, 모두 **opt-in, 기본 비활성화**입니다. `deception.persona: true`를 켜면 D1 / D3 / D4가 `projectSeed`에서 결정적으로 생성한 가상 회사, 서비스, 포트와 버전을 공유합니다. 이미 활성화한 미로도 공유합니다. `seed --persona`는 honeyfile에 같은 페르소나를 적용하는 선택 플래그이며 기본적으로 꺼져 있습니다. Canary는 항상 inert(비활성)이며 디코이와 계층 페이지는 `noindex,nofollow,noarchive`를 유지합니다. [deception](../deception.md)을 참고하세요.
+
+`deception.layers: true`는 D3에서 L2 / L3로 이어지는 단서와 독립 canary를 추가합니다. 계층은 관측용이며 게이트가 아닙니다. 이전 방문이나 세션 없이 L3에 직접 접근해도 알립니다. 관련 `decoy_hit` / `canary_replay`에는 해당 옵션이 켜져 있을 때만 선택 필드 `persona.id` / `deception.layer`가 추가됩니다. 둘 다 꺼져 있으면 기본 판단, 디코이 경로와 디코이 / seed 응답 바이트는 v0.5e와 동일하며 기본 모드는 `mode: 'detect'`입니다. 이 옵션은 trap이나 미로를 자동으로 켜지 않으며 verified crawler와 allowlist는 계속 bypass합니다. [계층 경로, 이벤트 필드와 충돌 규칙](../layered-leaks.md)을 참고하세요.
+
+가짜 성공(#9)은 여전히 **계획 중, 미구현**이며 서면 안전성 평가와 별도 승인이 필요합니다. D2/D5는 계속 거부하며 cookie나 세션을 발급하지 않습니다. 실제 agent 평가(#11)는 **미실행, 예산 미정**입니다. 페르소나나 계층이 AI를 속이거나 공격자의 token을 소모했다는 증거는 없습니다.
+
 ## Web Bot Auth (v0.5c, unreleased)
 
 Web Bot Auth 검증기는 **구현되었으며 미릴리스**입니다. `webBotAuth.enabled`로 명시적으로 켭니다(기본 `false`, 꺼져 있으면 서명 파싱 없음). `draft-ietf-webbotauth-httpsig-protocol-01` / RFC 9421에 기반하며 Dictionary `Signature-Agent`와 이전 bare-string 형식을 모두 받습니다. Ed25519를 지원하는 WebCrypto가 필요하며 검증에는 WebCrypto만 사용합니다. 지원하지 않는 알고리즘에는 신뢰를 부여하지 않습니다. Node와 모든 Web 어댑터가 이 검증 경로를 공유하며 기존 크롤러 정책도 적용됩니다.
@@ -514,7 +522,7 @@ v0.4a는 다음 연동과 제어를 **명시적 옵트인, 기본 꺼짐**으로
 
 - [포지셔닝](../positioning.md) — 취지, 범위 경계, 정직한 주장 표(주장 / 상태 / 근거).
 - [커뮤니티](../community.md) — 어댑터, 탐지 시그니처, 번역, RFC 기여 방법.
-- [로드맵](../roadmap.md) — v0.4a/v0.4b/v0.5a 완료 항목(미릴리스)과 남은 계획. persona/deception 확장은 설계 단계입니다.
+- [로드맵](../roadmap.md) — v0.6a 페르소나 / 공유 상태 / 계층까지 구현됨, 미릴리스(opt-in, 기본 비활성화). 가짜 성공과 v0.7은 계속 계획 중입니다.
 - [Seed와 watch](../seed.md) — 비활성 honeyfile, 권한, 검증, 운영자가 제공하는 Linux 접근 로그.
 - [인시던트 대응](../incident-response.md) — 타임라인, 크기가 제한된 로그, 지표, 확인, 선택적 리마인더와 [로그 전용 훅](../examples/hooks/README.md).
 - [Edge 운영 가이드](../edge.md) — 런타임 연결, StateStore 예제, 기능 축소와 문제 해결.

@@ -20,6 +20,7 @@
 
 ### Added
 
+- 2026-12-07 (HKT)，v0.6a（已实现 / unreleased，opt-in、默认关闭）：`deception.persona` 为 D1 / D3 / D4、已启用的 maze 与 `agent-guard seed --persona` 提供同一 `projectSeed` 派生的人设及共享状态（合成服务、端口、版本与公司元数据）；seed 的 `--persona` 默认关闭。`deception.layers` 追加 D3 的 L2 / L3 分层泄露与独立 inert canary，属观测能力、不是闸门，直接访问任一层也告警；路径与事件见 [layered-leaks](docs/layered-leaks.md)。现有事件 / schema 仅追加可选 `persona.id` / `deception.layer`，对应选项关闭时省略。默认 detect / alert-only、请求决策、诱饵路径集合与诱饵 / seed 响应字节保持 v0.5e 一致；诱饵 / 分层页保持 noindex，crawler / allowlist 豁免不变。假成功（#9）未做，仍须书面安全评估与单独批准；真实 agent 评测（#11）未运行、预算待定，不声称已骗过 AI 或消耗攻击者 token。未发 npm、未打 tag、未建 release、未新增 CI；Helm 与 v0.7 仍 planned。本批在本地完成于 2026-11-30，2026-12-07 变基到已含 v0.5d / v0.5e 的 main 后推送。
 - 2026-12-04 (HKT)，v0.5e（unreleased）：`mcpDecoys()` 支持预设与自定义工具、单次检查与爬虫 404 豁免。增加 CEF v0、STIX 2.1 导出与 CLI 格式选项，以及向活动 span 写入事件的零依赖 `otelEventRecorder`。见 [MCP 接入指南](docs/scenarios/mcp.md) 与 [Web API](docs/edge.md)。
 - 2026-11-30 (HKT)，v0.5d（unreleased）：Node / Web 增加无标签的 `agent_guard_trap_maze_served_total` 与 `agent_guard_trap_maze_crawled_total`，统计迷宫入口下发与成功跟进。见 [Trap mode](docs/trap-mode.md)。
 - 2026-11-30 (HKT)，v0.5d（unreleased）：`npm run bench:agents` 提供 #11 的本地回环评测框架与 stub 自检，新增 EV-1～EV-4 验收与[报告模板](docs/bench-agents-template.md)。真实 LLM 评测尚未运行，预算待批，模型调用及费用均为零。

@@ -74,6 +74,14 @@ Docker / Compose と nginx / Caddy / Traefik の設定例を**ローカルソー
 
 [Workers テンプレート](../../deploy/workers/README.md) は `deploy/workers/` に実装済みの**ローカルソーステンプレート（v0.5c、unreleased）**です。git のみで提供され、npm パッケージには含まれません。detect-only を固定し、isolate 内で guard を遅延初期化して再利用します。通知先や StateStore は設定されていません。本リポジトリは Worker をデプロイ・公開しておらず、テンプレート成果物も公開していません。ソースをビルドしてから `wrangler dev` でローカル開発してください。ローカルの秘密値は無視対象の `.dev.vars`、運用者管理の環境では `wrangler secret put AG_CANARY_SECRET` / `wrangler secret put AG_PROJECT_SEED` を使います。Wrangler の `[vars]` に秘密値を置かないでください。
 
+## Persona and layered leaks (v0.6a, unreleased)
+
+ペルソナ、共有状態、階層的リークは**実装済み / unreleased**で、**opt-in、デフォルト無効**です。`deception.persona: true` により、D1 / D3 / D4 は `projectSeed` から決定論的に生成した架空の会社、サービス、ポート、バージョンを共有します。すでに有効な迷路も共有します。`seed --persona` は honeyfiles に同じペルソナを適用する任意のフラグで、デフォルト無効です。Canary は常に inert（不活性）で、デコイと階層ページは `noindex,nofollow,noarchive` を維持します。[deception](../deception.md) を参照してください。
+
+`deception.layers: true` は D3 から L2 / L3 への手がかりと独立した canary を追加します。階層は観測用であり、ゲートではありません。事前のアクセスやセッションは不要で、L3 への直接アクセスでも通知します。関連する `decoy_hit` / `canary_replay` には、対応するオプションが有効な場合のみ、任意の `persona.id` / `deception.layer` が追加されます。両方が無効なら、デフォルトの判断、デコイパス、デコイ / seed の応答バイトは v0.5e と同一です。デフォルトは引き続き `mode: 'detect'` で、有効化しても trap や迷路は自動で有効になりません。verified crawler と allowlist は引き続き bypass します。[階層パス、イベントフィールド、競合ルール](../layered-leaks.md) を参照してください。
+
+偽の成功（#9）は**計画中、未実装**で、書面の安全性評価と別途承認が必要です。D2/D5 は引き続き拒否し、cookie やセッションを発行しません。実エージェント評価（#11）は**未実施、予算未定**です。ペルソナや階層が AI を騙した、または攻撃者の token を消費したという証拠はありません。
+
 ## Web Bot Auth (v0.5c, unreleased)
 
 Web Bot Auth 検証器は**実装済み、未リリース**です。`webBotAuth.enabled` で明示的に有効化します（既定 `false`、無効時は署名を解析しません）。`draft-ietf-webbotauth-httpsig-protocol-01` / RFC 9421 に基づき、Dictionary の `Signature-Agent` と旧 bare-string 形式の両方を受け付けます。Ed25519 対応の WebCrypto が必要です。検証は WebCrypto のみを使い、非対応アルゴリズムには信頼を与えません。Node とすべての Web アダプターが同じ検証経路を使い、既存のクローラーポリシーも適用されます。
@@ -514,7 +522,7 @@ v0.4a には以下の**明示的なオプトインが必要で、デフォルト
 
 - [位置づけ](../positioning.md) — 趣旨、範囲の境界、誠実な主張の表（主張 / 状態 / 根拠）。
 - [コミュニティ](../community.md) — アダプター、検出シグネチャ、翻訳、RFC の貢献方法。
-- [ロードマップ](../roadmap.md) — v0.4a/v0.4b/v0.5a の完了項目（未リリース）と今後の計画。persona/deception 拡張は設計段階です。
+- [ロードマップ](../roadmap.md) — v0.6a のペルソナ / 共有状態 / 階層まで実装済み、未リリース（opt-in、デフォルト無効）。偽の成功と v0.7 は引き続き計画中です。
 - [Seed と watch](../seed.md) — 不活性 honeyfile、権限、検証、運用者提供の Linux アクセスログ。
 - [インシデント対応](../incident-response.md) — タイムライン、容量制限付きログ、指標、確認、任意のリマインダーと[ログ専用フック](../examples/hooks/README.md)。
 - [Edge 運用ガイド](../edge.md) — ランタイムの接続、StateStore の例、縮退とトラブルシューティング。

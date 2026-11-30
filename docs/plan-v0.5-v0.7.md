@@ -1,6 +1,6 @@
 # 下一阶段实施规划：服务器层预警与拖延（v0.4b → v0.7）
 
-> 状态更新于 2026-12-04（HKT）。v0.4b 至 v0.5e 已交付到 unreleased 源码树。v0.5d 增加 macOS 路径兼容、迷宫计数及 #11 本地框架。真实 LLM 评测尚未运行，预算待批。Helm 与 v0.7 仍在规划中，v0.6 已有假成功 RFC 与书面安全评估草案。[评测报告模板](bench-agents-template.md) · [#9 RFC](rfc-fake-success.md)。
+> 状态更新于 2026-12-07（HKT）。v0.4b 至 v0.5e 已交付到 unreleased 源码树；v0.6a persona、共享状态与分层泄露已实现 / unreleased，opt-in、默认关闭。v0.5d 增加 macOS 路径兼容、迷宫计数及 #11 本地框架。真实 LLM 评测尚未运行，预算待批。Helm 与 v0.7 仍在规划中；假成功（Issue #9）已有 RFC 与书面安全评估草案，运行时实现仍待单独批准。[评测报告模板](bench-agents-template.md) · [#9 RFC](rfc-fake-success.md)。
 > 起点：Dan 的定位——「放假配置和假密钥，攻击者的 AI 一碰就告警，再拖慢它，给运维留出处置时间」。本文保留版本计划，并以 [seed.md](seed.md)、[incident-response.md](incident-response.md) 与 [positioning.md](positioning.md) 标注当前已实现范围。
 > 范围约束不变：canary 永远 inert、不用任何真实厂商凭据格式、不做生产环境 reverse prompt injection、不做对第三方的外联探测、默认 detect-only、trap 与 deception 全部 opt-in。agent-guard 只提供程序和部署模板，**不替任何人部署**。
 
@@ -14,8 +14,9 @@
 | v0.5c（已实现，unreleased） | Workers 模板与正向身份验证 | E-5 detect-only 本地源码模板；WebCrypto Web Bot Auth（草案 -01，兼容 legacy bare-string），验签默认关闭、无默认出站 | v0.5b / Web core |
 | v0.5d（已实现，unreleased） | macOS 兼容、迷宫计数与本地评测 | ④ `bench/agents` 的四条件 stub 自检、报告模板与 EV-1～EV-4。#11 真实评测等待预算批准 | v0.5b / Node 与 Web 计数 |
 | v0.5e（已实现，unreleased） | MCP Streamable HTTP 与事件导出 | Node / Web 共享 `mcpDecoys()`、CEF / STIX 2.1 与零依赖 OpenTelemetry。CLI 按时间窗输出三种格式 | v0.5c 信任判断与现有事件 schema |
-| v0.6 | 欺骗层 | ⑤ 统一人设、分层泄露、opt-in 假成功。#9 RFC 与书面安全评估已起草 | #11 真实 agent 基线与维护者批准 |
-| v0.7 | 独立蜜罐机 | ⑥ `decoy-host` 独立进程 / 容器，与真实业务隔离 | v0.5 假文件、v0.6 人设 |
+| v0.6a（已实现 / unreleased，opt-in、默认关闭） | 人设与观测层 | ⑤ 统一人设 + 共享状态 + 分层泄露；不含假成功 | v0.5e / Web core；效果评测未运行，不宣传骗过 AI 或 token 消耗 |
+| v0.6 后续（规划，未交付） | 假成功（Issue #9） | 合成只读视图，拟 opt-in、默认关闭；D2/D5 当前仍拒绝；#9 RFC 与书面安全评估已起草 | 书面安全评估、单独批准与真实 agent 评测 |
+| v0.7（规划，未交付） | 独立蜜罐机 | ⑥ `decoy-host` 独立进程 / 容器，与真实业务隔离 | v0.5 假文件、v0.6a 人设 |
 
 顺序理由：评测框架必须先于任何"消耗 token""骗过 AI"的宣传；假成功风险最高，放在评测之后；独立蜜罐机需要前面的人设和假文件指向它，才能形成「真服务器上的假凭据 → 蜜罐机上的假环境」闭环。
 
@@ -92,25 +93,29 @@ Issue #11 的本地框架已就绪。真实 LLM 评测尚未运行，预算待�
 
 真实评测的模型、费率和预算上限仍待 Dan 批准。[EV 单测](../test/unit/bench-agents.test.ts)。
 
-## 5. 欺骗层：人设、分层泄露、假成功（v0.6）
+## 5. 欺骗层：v0.6a 已实现与后续假成功规划
 
-[假成功 RFC 与书面安全评估](rfc-fake-success.md)已起草。运行时实现等待维护者批准与 #11 的真实 agent 基线。
+### v0.6a：人设、共享状态与分层泄露（已实现 / unreleased）
 
-**目标**：让攻击者的 AI 误以为已经入侵成功，继续行动并暴露意图——正是 Dan 描述的"仿真环境"。
+全部 opt-in、默认关闭，默认仍为 `mode: 'detect'`、alert-only，不自动开启 trap 或迷宫。具体边界见 [deception.md](deception.md) 与 [v0.6a 合同](codex-contract-v0.6a.md)。
 
-**做什么**
-1. **统一人设（persona）+ 共享状态**：由 `projectSeed` 生成一家虚构公司的技术栈、内部域名、命名风格、团队成员；`.env`、OpenAPI、运维笔记、seed 文件、迷宫页引用同一批假服务、假端口、假版本号。
-2. **分层泄露**：先低价值线索，深入才给下一层；每层独立 canary，回放时可还原决策链。
-3. **假成功（默认关闭、逐路由 opt-in）**：假 canary 回放到诱饵登录或 API 时，返回只读的合成数据视图，而不是 401。硬性要求：只含合成记录；不执行任何真实操作；不设 cookie；不签发被任何真实接口接受的会话；响应带 `noindex`；单客户端数据量、请求次数、持续时间有预算；kill switch 与 `AGENT_GUARD_TRAP=off` 同样生效；`deception.fake_success` 事件字段记录使用情况。
-4. 事件新增：`persona.id`、`deception.layer`、`deception.fake_success`。
+1. **统一人设（persona）+ 共享状态**：`deception.persona: true` 由 `projectSeed` 确定性生成虚构公司、产品、`.invalid` 域名与团队成员。D1 / D3 / D4、已启用的迷宫与 `seed --persona` 引用同一批合成服务、端口、版本号；seed 的 `--persona` 默认关闭，文件仍 inert、0600、不覆盖，不新增可自动加载的 `.env`。
+2. **分层泄露**：`deception.layers: true` 给 D3 添加下一层线索与独立 L2 / L3 canary。仅观测、不作闸门；无须先访问上一层，直接访问 L3 也告警。路径、冲突优先级与 robots 行为见 [layered-leaks.md](layered-leaks.md)。各层 canary 永远 inert，诱饵和分层页保持 `noindex,nofollow,noarchive`，verified crawler / allowlist bypass。
+3. **事件与兼容**：现有事件 / schema 仅追加可选 `persona.id` / `deception.layer`（1 / 2 / 3），对应选项关闭时省略。默认请求决策、诱饵路径集合与诱饵 / seed 响应字节与 v0.5e 一致；D2/D5 继续拒绝，不设 cookie、不签发会话。`deception.fake_success` 未实现。
 
-**门槛（必须全部满足才允许合入默认可用状态）**
-- 完成一次书面安全评估（沿用 deception.md §2 的六条红线）并通过自动扫描：无真实格式前缀、无外部主机、无祈使句、无隐藏字符。
-- EV 评测显示：假数据被我们自己的 agent 误判为真实的比例有量化结果（目标 ≥ 50%）；没有达标就不宣传"骗过 AI"。
-- 真人、verified crawler 零可见（AC-3、AC-17、AC-18 回归）。
-- Dan 对"假成功开关"单独批准。
+**验收范围**：DC-1 人设跨页及 Node / Web 一致；DC-4 默认配置字节不变；DC-5 生成物 deception-lint；完整 P / L 验收见合同。真实 agent 评测 #11 尚未运行、预算待定，不能把实现或 lint 结果当作「骗过 AI」或「消耗攻击者 token」的证据。
 
-**验收（DC）**：DC-1 persona 跨页一致（同 seed 同输出，不同 seed 不同输出）；DC-2 假成功响应无 Set-Cookie、无真实操作副作用；DC-3 预算耗尽后回到普通拒绝；DC-4 默认配置字节不变；DC-5 deception-lint 对全部生成物 0 违规。
+### 后续假成功（Issue #9，规划、未实现）
+
+**目标与拟议设计**：未来可能在假 canary 回放到诱饵登录或 API 时返回只读的合成数据视图。拟逐路由 opt-in、默认关闭，只含合成记录、不执行真实操作、不设 cookie、不签发任何真实接口接受的会话；响应 noindex，客户端数据量、请求次数、持续时间有预算；kill switch 与 `AGENT_GUARD_TRAP=off` 同样生效。拟议 `deception.fake_success` 字段不属于当前 schema。
+
+**门槛（必须全部满足才允许实现假成功）**
+- 完成书面安全评估（沿用 [deception.md §2](deception.md#2-不可逾越的安全线) 的六条红线）并通过自动扫描：无真实格式前缀、无外部主机、无祈使句、无隐藏字符。
+- 真实 agent EV 评测提供量化结果（假数据误判为真实的比例目标 ≥ 50%，尚无结果）；没有证据不宣传"骗过 AI"。
+- 保持真人、verified crawler 豁免（AC-3、AC-17、AC-18 回归）。
+- Dan 对假成功单独批准；此前 D2/D5 保持现有拒绝行为。
+
+**未来验收**：DC-2 假成功响应无 Set-Cookie、无真实操作副作用；DC-3 预算耗尽后回到普通拒绝。这两项不属于 v0.6a 已实现能力。
 
 ## 6. 独立蜜罐机（v0.7，`agent-guard decoy-host`）
 

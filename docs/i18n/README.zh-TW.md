@@ -74,6 +74,14 @@ Docker / Compose 與 nginx / Caddy / Traefik 片段已作為**本機原始碼範
 
 [Workers 範本](../../deploy/workers/README.md) 已在 `deploy/workers/` 實作，是**本機原始碼範本（v0.5c，unreleased）**，僅隨 git 提供，不進入 npm 套件。範本固定 detect-only，在 isolate 內延遲初始化並重用 guard，不設定警示目的地或 StateStore。本儲存庫未部署或發佈 Worker，也未發佈範本產物。先從原始碼建置，再用 `wrangler dev` 本機開發；本機密鑰放在忽略的 `.dev.vars`，營運者自行管理的環境使用 `wrangler secret put AG_CANARY_SECRET` / `wrangler secret put AG_PROJECT_SEED`。不要把密鑰值放入 Wrangler `[vars]`。
 
+## Persona and layered leaks (v0.6a, unreleased)
+
+人設（persona）、共享狀態與分層洩露**已實作 / unreleased**，全部 **opt-in、預設關閉**。`deception.persona: true` 讓 D1 / D3 / D4 共用由 `projectSeed` 確定性衍生的虛構公司、服務、連接埠與版本；已啟用的迷宮也共用。`seed --persona` 讓 honeyfiles 使用同一人設，此旗標也預設關閉。Canary 始終 inert（惰性），誘餌與分層頁保持 `noindex,nofollow,noarchive`。見 [deception](../deception.md)。
+
+`deception.layers: true` 為 D3 新增指向 L2 / L3 的線索及獨立 canary。分層僅供觀測，不是閘門；無須先造訪上一層或建立工作階段，直接造訪 L3 也會告警。相關 `decoy_hit` / `canary_replay` 僅在對應選項開啟時新增可選 `persona.id` / `deception.layer`。兩項關閉時，預設決策、誘餌路徑及誘餌 / seed 回應位元組與 v0.5e 一致；預設仍為 `mode: 'detect'`。開啟它們不會自動啟用 trap 或迷宮，verified crawler 與 allowlist 仍 bypass。見 [分層路徑、事件欄位與衝突規則](../layered-leaks.md)。
+
+假成功（#9）仍**規劃中、未交付**，須書面安全評估與單獨核准；D2/D5 繼續拒絕，不設 cookie、不簽發工作階段。真實 agent 評測（#11）**尚未執行、預算待定**；沒有證據顯示人設或分層已騙過 AI 或消耗攻擊者 token。
+
 ## Web Bot Auth (v0.5c, unreleased)
 
 Web Bot Auth 驗證器**已實作、未發佈**，透過 `webBotAuth.enabled` 明確啟用（預設 `false`；關閉時不剖析簽章）。依據 `draft-ietf-webbotauth-httpsig-protocol-01` / RFC 9421，同時接受 Dictionary `Signature-Agent` 與舊版 bare-string 形式。需要 WebCrypto 支援 Ed25519；驗證僅使用 WebCrypto，不支援的演算法不授予信任。Node 與所有 Web 轉接器共用此驗證路徑，既有爬蟲策略繼續適用。
@@ -514,7 +522,7 @@ v0.4a 已實作以下**明確 opt-in、預設關閉**的整合與控制；預設
 
 - [定位說明](../positioning.md) — 專案敘事、範圍界線，以及誠實聲明表（聲明 / 狀態 / 證據）。
 - [社群參與](../community.md) — 如何貢獻轉接器、偵測特徵、譯本和 RFC。
-- [路線圖](../roadmap.md) — v0.4a/v0.4b/v0.5a 完成項（尚未發佈）及後續計畫；persona/deception 擴充仍為設計工作。
+- [路線圖](../roadmap.md) — 已實作、尚未發佈的能力已包括 v0.6a 人設 / 共享狀態 / 分層（opt-in、預設關閉）；假成功與 v0.7 仍規劃中。
 - [Seed 與 watch](../seed.md) — 惰性 honeyfiles、權限、驗證與營運者提供的 Linux 存取日誌。
 - [Incident response](../incident-response.md) — 時間線、有界日誌、指標、確認、可選提醒與[僅記錄日誌的 hooks](../examples/hooks/README.md)。
 - [Edge 營運指南](../edge.md) — 執行環境接入、StateStore 範例、降級與疑難排解。

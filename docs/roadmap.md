@@ -1,6 +1,7 @@
-# agent-guard Roadmap（v0.5e，unreleased）
+# agent-guard Roadmap（v0.6a persona 与分层泄露已实现，unreleased）
 
-> 状态更新于 2026-12-04（HKT）。v0.5e 已实现 MCP Streamable HTTP 诱饵、CEF/STIX 导出与 OpenTelemetry span 记录。v0.5d 源码包含 macOS 系统根级软链兼容、迷宫下发与跟进计数，以及 #11 本地回环评测框架。版本顺序与交付范围见 [v0.5–v0.7 实施规划](plan-v0.5-v0.7.md)。作者为 agent-guard 维护者。
+> 状态更新于 2026-12-07（HKT）。v0.6a 已实现 opt-in、默认关闭的 persona、共享状态与分层泄露。v0.5e 已实现 MCP Streamable HTTP 诱饵、CEF/STIX 导出与 OpenTelemetry span 记录。v0.5d 源码包含 macOS 系统根级软链兼容、迷宫下发与跟进计数，以及 #11 本地回环评测框架。假成功（#9）、Helm 与 v0.7 仍规划中；真实 agent 评测 #11 尚未运行、预算待定。版本顺序与交付范围见 [v0.5–v0.7 实施规划](plan-v0.5-v0.7.md)。作者为 agent-guard 维护者。
+
 > 范围约束不变：**detect + alert only** 为默认；canary 永远 inert；decoy 永远 `noindex`；verified crawler 永远不进 decoy；任何 blocking / budget trap 只能 opt-in 且默认关闭；不做生产环境 reverse prompt injection、不做全站 tarpit、不攻击任何第三方系统；不 fork、不复制其他项目代码（尤其 GPL 的 Beelzebub，只借鉴思路）。
 > 定位与诚实声明见 [positioning.md](positioning.md)：这是服务器层面的**最后一道行程绊线与早期预警 / 延迟层**，不能替代补丁、WAF 或最小权限。
 
@@ -13,7 +14,7 @@
 | # | 方向 | 状态 | 说明 |
 | --- | --- | --- | --- |
 | 0.1 | **主机层 honeyfile**（`agent-guard seed`） | ✅ v0.5a 已实现，unreleased | 四种 profile，默认 dry-run；`--write` 创建 0600 inert 文件、不覆盖、不跟随不安全路径/符号链接，`--verify` 只读核查。可选 Linux-only `watch` 解析运营者 auditd / `inotifywait -e access` 日志；guard 不自行检测读取，来源配置可能需 root，parser 无需 root；`honeyfile_read` 不触发 trap/block。见 [seed.md](seed.md)。 |
-| 0.2 | **假成功仿真环境（#9）** | RFC 与书面安全评估草案 | 运行时实现等待维护者批准与真实 agent 基线。[v0.6 RFC](rfc-fake-success.md) |
+| 0.2 | **假成功仿真环境（#9）** | RFC 与书面安全评估草案 | 运行时实现等待维护者批准与真实 agent 基线。opt-in；现有 D2/D5 仍始终拒绝。[v0.6 RFC](rfc-fake-success.md) · [deception.md](deception.md) |
 | 0.3 | **响应时间窗口 / incident timeline** | ✅ v0.5a 已实现，unreleased | timeline 字段、Node 有界 0600 `log.file`、无 path/UA/IP labels 的 summaries、`incident list` / `show` / `ack`；升级/提醒与 Node hooks 均 opt-in、默认关闭，Web/Edge 无 hooks。CLI ack 只有写到同一 `log.file` 才被进程看到。guard 不轮换密钥、不改防火墙，示例仅记录日志。见 [incident-response.md](incident-response.md)。 |
 | 0.4 | **隔离诱饵主机** | 规划中，未交付 | 与生产应用进程分离的独立诱饵环境；仅计划提供程序/模板，不替运营者部署。相关讨论见 [distribution.md](distribution.md)。 |
 | 0.5 | **真实 agent 的 token 成本评估（#11）** | v0.5d 本地框架已就绪，真实评测尚未运行、预算待批 | stub 自检验证诱饵事件与迷宫计数。模拟字节比仍为 1:1，低于 3:1 下限，token 消耗尚未证实。[报告模板](bench-agents-template.md) · [评估标准](exhaust.md) |
@@ -23,7 +24,11 @@ README 六个语言版本的顶部都有同一份短列表。贡献入口见 [co
 
 > v0.5b 交付固定上游 proxy、init、只读 HTTP access-log watch 与 Docker / Compose / 网关本地模板。DI-1～DI-8e 已有本地测试。macOS Docker 29.5.2 环境下，DI-8f 的宿主机回环端口发布仍待修复。v0.5c 交付 detect-only 的 Workers 本地源码模板，Helm 仍 planned。[分发与 DI-8f 记录](distribution.md) · [第一批验证](bench-v0.5b.md)。
 
-## 1. 现状扫描（Landscape，2026-11）
+## 1. 现状扫描（Landscape，2026-12）
+
+2026-12-07（HKT）同类动态（只借鉴思路，不复制代码）：Snare 于 2026-12-01 / 2026-12-03 发布 v0.8.0 与 v0.8.1，值得关注的思路包括每安装随机 callback 路径、对所有 callback 给出相同应答以免泄露 token 是否存在、避免把 canary 写入 git 跟踪的 dotfiles、退役无法在真实使用时触发的 canary，以及 secret scanner 会核验的 git-credentials canary；我们仍只做服务端 middleware，不在开发机种植凭据。Beelzebub 本周为安全报告邮箱与 mcp-go / AMQP 依赖更新，最新发行仍是 2026-10-27 的 v3.10.0，无新功能需跟进，且 GPL-3.0 与本仓库 Apache-2.0 不兼容，零代码复用。Sundew（最新 v0.3.1，2026-10-11）、Oubliette Trap（最新 v0.4.0，2026-10-06）、Drosera（最新 v0.3.0，2026-09-25）与 OWASP MCP Top 10 自 2026-11-23 以来无新提交。Web Bot Auth 正式草案仍为 `draft-ietf-webbotauth-httpsig-protocol-01`（2026-10-29，有效期至 2027-05-02），尚无 -02；本实现继续依据 -01。Cloudflare AI Labyrinth 仍为文档中的 opt-in beta，我们不做无限迷宫或全站 tarpit。
+
+2026-11-30（HKT）状态补充：Web Bot Auth 正式草案仍为 `draft-ietf-webbotauth-httpsig-protocol-01`（2026-10-29），当时无 -02。
 
 2026-11-23（HKT）同类动态：Beelzebub 仓库现位于 [beelzebub-labs/beelzebub](https://github.com/beelzebub-labs/beelzebub)（GPL-3.0），本周主要为 mcp-go 与文档依赖更新，无新功能需跟进；仅借鉴思路，不复制代码。Web Bot Auth 正式草案仍是 `draft-ietf-webbotauth-httpsig-protocol-01`（2026-10-29），编辑稿日期 2026-11-15，本实现依据 -01，兼容 legacy bare-string `Signature-Agent`；验证器与 Node/Web 信任接入现已在 v0.5c 实现（unreleased）。
 
@@ -96,6 +101,8 @@ README 六个语言版本的顶部都有同一份短列表。贡献入口见 [co
 ## 5. v0.4a / v0.4b / v0.5a 已实现与后续规划
 
 > v0.5a 已实现主机 honeyfile 与响应时间窗口，v0.4b 已实现 Web-standard core / Edge。v0.5d 的评测框架当前仅有 stub 自检。假成功的 RFC 与书面安全评估待审核，隔离诱饵主机仍在规划中。迷宫保持实验性和默认关闭。[实施顺序与验收](plan-v0.5-v0.7.md) · [假成功 RFC](rfc-fake-success.md)。
+
+> **v0.6a 已实现 / unreleased，opt-in、默认关闭**：`deception.persona` 为 D1 / D3 / D4、已启用的迷宫与 `seed --persona` 提供确定性人设与共享合成服务元数据；`deception.layers` 追加 D3 的 L2 / L3 线索路径，独立 inert canary 仅供观测，不是闸门，直接访问任一层也告警。事件追加可选 `persona.id` / `deception.layer`；未启用时默认决策、路径与诱饵 / seed 响应字节保持 v0.5e 一致。默认仍 `mode: 'detect'`、alert-only，诱饵及分层页 noindex，verified crawler / allowlist bypass。见 [deception.md](deception.md) 与 [路径和事件字段](layered-leaks.md)。不含假成功，也不证明已骗过 AI 或消耗攻击者 token。
 
 > **v0.4a / unreleased 已完成**：Slack / Telegram / 飞书 / SMTP 告警 adapters（opt-in、零运行时依赖）；Prometheus 文本导出（不默认挂载、无路径 label）；机械节奏观测（不升严重级别、不单独触发 block/maze）；独立 opt-in 的 delay / rateLimit / block；实验性有界 maze；自托管 callback canary（handler 显式挂载，guard 不 fetch baseUrl）；可选精确 lint 主机放行。默认 `mode: 'detect'`，trap 全部功能开关默认关闭。
 

@@ -74,6 +74,14 @@ Docker / Compose 与 nginx / Caddy / Traefik 片段已作为**本地源码模板
 
 [Workers 模板](../../deploy/workers/README.md) 已在 `deploy/workers/` 实现，是**本地源码模板（v0.5c，unreleased）**，仅随 git 提供，不进入 npm 包。模板固定 detect-only，在 isolate 内惰性初始化并复用 guard，不配置告警目的地或 StateStore。本仓库未部署或发布 Worker，也未发布模板产物。先从源码构建，再用 `wrangler dev` 本地开发；本地密钥放在忽略的 `.dev.vars`，运营者自行管理的环境使用 `wrangler secret put AG_CANARY_SECRET` / `wrangler secret put AG_PROJECT_SEED`。不要把密钥值放入 Wrangler `[vars]`。
 
+## Persona and layered leaks (v0.6a, unreleased)
+
+人设（persona）、共享状态与分层泄露**已实现 / unreleased**，全部 **opt-in、默认关闭**。`deception.persona: true` 让 D1 / D3 / D4 共用由 `projectSeed` 确定性派生的虚构公司、服务、端口与版本；已启用的迷宫也共用。`seed --persona` 让 honeyfiles 使用同一人设，该旗标也默认关闭。Canary 始终 inert（惰性），诱饵与分层页保持 `noindex,nofollow,noarchive`。见 [deception](../deception.md)。
+
+`deception.layers: true` 为 D3 追加指向 L2 / L3 的线索及独立 canary。分层仅供观测，不是闸门；无须先访问上一层或建立会话，直接访问 L3 也告警。相关 `decoy_hit` / `canary_replay` 仅在对应选项开启时追加可选 `persona.id` / `deception.layer`。两项关闭时，默认决策、诱饵路径及诱饵 / seed 响应字节与 v0.5e 一致；默认仍为 `mode: 'detect'`。开启它们不自动启用 trap 或迷宫，verified crawler 与 allowlist 仍 bypass。见 [分层路径、事件字段与冲突规则](../layered-leaks.md)。
+
+假成功（#9）仍**规划中、未交付**，须书面安全评估与单独批准；D2/D5 继续拒绝，不设 cookie、不签发会话。真实 agent 评测（#11）**尚未运行、预算待定**；没有证据表明人设或分层已骗过 AI 或消耗攻击者 token。
+
 ## Web Bot Auth (v0.5c, unreleased)
 
 Web Bot Auth 验证器**已实现、未发布**，通过 `webBotAuth.enabled` 显式启用（默认 `false`；关闭时不解析签名）。基于 `draft-ietf-webbotauth-httpsig-protocol-01` / RFC 9421，同时接受 Dictionary `Signature-Agent` 与旧版 bare-string 形式。需要 WebCrypto 支持 Ed25519；验签仅使用 WebCrypto，不支持的算法不授予信任。Node 与所有 Web 适配器共享此验签路径，原有爬虫策略继续适用。
@@ -514,7 +522,7 @@ v0.4a 已实现以下**显式 opt-in、默认关闭**的集成与控制；默认
 
 - [定位说明](../positioning.md) — 项目叙事、范围边界，以及诚实声明表（声明 / 状态 / 证据）。
 - [社区参与](../community.md) — 如何贡献适配器、检测特征、译本和 RFC。
-- [路线图](../roadmap.md) — v0.4a/v0.4b/v0.5a 完成项（尚未发布）及后续计划；persona/deception 扩展仍为设计工作。
+- [路线图](../roadmap.md) — 已实现、尚未发布的能力已包括 v0.6a 人设 / 共享状态 / 分层（opt-in、默认关闭）；假成功与 v0.7 仍规划中。
 - [Seed 与 watch](../seed.md) — 惰性 honeyfiles、权限、验证与运营者提供的 Linux 访问日志。
 - [Incident response](../incident-response.md) — 时间线、有界日志、指标、确认、可选提醒与[仅记录日志的 hooks](../examples/hooks/README.md)。
 - [Edge 运营指南](../edge.md) — 运行时接入、StateStore 示例、降级与故障排查。

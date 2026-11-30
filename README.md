@@ -72,6 +72,14 @@ Docker / Compose and nginx / Caddy / Traefik snippets are available as **local s
 
 The [Workers template](deploy/workers/README.md) is implemented in `deploy/workers/` as a **local source template (v0.5c, unreleased)**, supplied only in git and excluded from the npm package. It is detect-only, lazily reuses one guard per isolate, and configures no alert destination or StateStore. This repository has not deployed or published a Worker or template artifact. Build from source for local `wrangler dev`; use local ignored `.dev.vars` for development and `wrangler secret put AG_CANARY_SECRET` / `wrangler secret put AG_PROJECT_SEED` for an operator-managed environment. Never put secret values in Wrangler `[vars]`.
 
+## Persona and layered leaks (v0.6a, unreleased)
+
+Persona, shared state and layered leaks are **implemented, unreleased**, **opt-in and default off**. `deception.persona: true` gives D1 / D3 / D4 the same deterministic fictional company, services, ports and versions from `projectSeed`; an already enabled maze shares them too. `seed --persona` opts honeyfiles into the same persona and is also default off. Canaries stay inert, and decoy and layer pages keep `noindex,nofollow,noarchive`. See [deception](docs/deception.md).
+
+`deception.layers: true` adds hints from D3 to L2 / L3 with independent canaries. Layers are observational, not a gate: a direct L3 visit also alerts, without prior visits or a session. Related `decoy_hit` / `canary_replay` events add optional `persona.id` / `deception.layer` only when the corresponding option is enabled. With both options off, default decisions, decoy paths and decoy / seed response bytes remain identical to v0.5e; default mode remains `mode: 'detect'`. Enabling them does not enable trap or maze; verified crawlers and allowlists still bypass. See [layer paths, event fields and collision rules](docs/layered-leaks.md).
+
+Fake success (#9) remains **planned, not shipped** and requires a written safety assessment and separate approval; D2/D5 still reject without cookies or sessions. Real-agent evaluation (#11) has **not yet run; budget pending**. There is no evidence that persona or layers have fooled AI or consumed attacker tokens.
+
 ## Web Bot Auth (v0.5c, unreleased)
 
 The Web Bot Auth verifier is **implemented, unreleased**, and opt-in via `webBotAuth.enabled` (default `false`; disabled means no signature parsing). It follows `draft-ietf-webbotauth-httpsig-protocol-01` / RFC 9421, accepting both Dictionary `Signature-Agent` and the legacy bare-string form. Ed25519 support in WebCrypto is required; verification uses WebCrypto only, and unavailable algorithms grant no trust. Node and all Web adapters share this verification path; existing crawler policies still apply.
@@ -512,7 +520,7 @@ The **experimental maze** needs the operator's own real-agent measurement before
 
 - [Positioning](docs/positioning.md) — the pitch, scope boundaries, and an honest claims table (claim / status / evidence).
 - [Community](docs/community.md) — how to contribute adapters, signatures, translations, and RFCs.
-- [Roadmap](docs/roadmap.md) — v0.4a/v0.4b/v0.5a completion (unreleased) and remaining plans; persona/deception extensions remain design work.
+- [Roadmap](docs/roadmap.md) — implemented, unreleased work through v0.6a persona / shared state / layers (opt-in, default off); fake success and v0.7 remain planned.
 - [Seed and watch](docs/seed.md) — inert honeyfiles, permissions, verification and operator-supplied Linux access logs.
 - [Incident response](docs/incident-response.md) — timeline, bounded logs, metrics, acknowledgments, optional reminders and [log-only hooks](docs/examples/hooks/README.md).
 - [Edge operator guide](docs/edge.md) — runtime setup, StateStore examples, degradation, and troubleshooting.

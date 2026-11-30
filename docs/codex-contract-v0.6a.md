@@ -1,5 +1,8 @@
 # Codex 合同：v0.6a（统一人设与共享状态；分层泄露；不含假成功）
 
+落地说明（2026-12-07 HKT）：本批在 2026-11-30 对照当时的 v0.5c 实现，于 2026-12-07 变基到已含 v0.5d / v0.5e 的 main。验收时 DC-4 的对照基线改为当时的 main（v0.5e）：未启用 deception 选项时，默认请求决策、诱饵路径集合与诱饵 / seed 响应字节须与 v0.5e 一致。下文仍保留原合同表述。
+
+
 - 依据：[plan-v0.5-v0.7.md](plan-v0.5-v0.7.md) §5（欺骗层）、[deception.md](deception.md)、[roadmap.md](roadmap.md)。Dan 已于 2026-11-11（HKT）批准按 v0.4b→v0.7 规划顺序推进；本批只做人设、共享状态与分层泄露。假成功（Issue #9）仍需书面安全评估与 Dan 单独批准，本批明确不做。真实 agent 评测（Issue #11）预算未定，本批不跑、不宣称「骗过 AI」或「消耗 token」。
 - 启发（只借鉴思路，零代码复用）：Sundew 的 per-deployment 一致性人设（我们用确定性 `projectSeed`，不用 LLM）；Oubliette 的跨页共享状态。本周 Snare 有「不要投放可被运行时加载的 dotenv」等动态，本批不改 seed 默认文件集（继续只用 `.env.backup` 等既有路径，不新增可加载 `.env`）。
 - 约束（全部硬性）：Node ≥20，TS strict，**运行时依赖仍为 0**（不得新增 dependencies；新增 devDependencies 也应避免，确需时在交卷说明理由）；**默认 `mode: 'detect'`、alert-only**，不新增自动拦截；**未启用本批新选项时，默认配置下的请求决策、诱饵路径集合与诱饵/seed 响应字节必须与 v0.5c 一致（DC-4）**；现有测试不得减少，**现有断言不得改动（tests add-only）**；canary 永远 inert，不使用真实厂商凭据格式或前缀；诱饵页与分层页保持 `noindex,nofollow,noarchive`；verified crawler / allowlist 永不进入诱饵、分层页或 trap；`check:neutral` 必须通过（新人设模块进入 Web 依赖闭包时不得引用任何 `node:` 模块）。

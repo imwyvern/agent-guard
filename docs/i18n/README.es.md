@@ -74,6 +74,14 @@ Docker / Compose y los ejemplos de nginx / Caddy / Traefik están disponibles co
 
 La [plantilla Workers](../../deploy/workers/README.md) está implementada en `deploy/workers/` como **plantilla de código fuente local (v0.5c, unreleased)**, disponible solo en git y excluida del paquete npm. Fija detect-only, inicializa el guard de forma diferida y lo reutiliza por isolate, sin destino de alertas ni StateStore. Este repositorio no ha desplegado ni publicado un Worker ni un artefacto de plantilla. Compila desde las fuentes para usar `wrangler dev` en local; usa `.dev.vars` ignorado para desarrollo y `wrangler secret put AG_CANARY_SECRET` / `wrangler secret put AG_PROJECT_SEED` en un entorno gestionado por el operador. Nunca pongas secretos en `[vars]` de Wrangler.
 
+## Persona and layered leaks (v0.6a, unreleased)
+
+La persona, el estado compartido y las filtraciones por capas están **implementados, sin publicar**, son **opt-in y están desactivados por defecto**. `deception.persona: true` hace que D1 / D3 / D4 compartan la misma empresa ficticia, servicios, puertos y versiones derivados de forma determinista de `projectSeed`; un laberinto ya habilitado también los comparte. `seed --persona` aplica la misma persona a los honeyfiles y también está desactivado por defecto. Los canarios siguen siendo inertes y las páginas señuelo y de capas mantienen `noindex,nofollow,noarchive`. Véase [deception](../deception.md).
+
+`deception.layers: true` añade pistas desde D3 hacia L2 / L3 con canarios independientes. Las capas son de observación, no una barrera: una visita directa a L3 también alerta, sin visitas previas ni sesión. Los eventos relacionados `decoy_hit` / `canary_replay` añaden los campos opcionales `persona.id` / `deception.layer` solo cuando está habilitada la opción correspondiente. Con ambas opciones desactivadas, las decisiones predeterminadas, las rutas señuelo y los bytes de respuesta de señuelos / seed son idénticos a v0.5e; el modo predeterminado sigue siendo `mode: 'detect'`. Activarlas no habilita trap ni el laberinto; los rastreadores verificados y las listas de permitidos mantienen el bypass. Véase [rutas, campos de eventos y reglas de colisión](../layered-leaks.md).
+
+El éxito falso (#9) sigue **planificado, no implementado** y requiere una evaluación de seguridad por escrito y aprobación separada; D2/D5 siguen rechazando sin cookies ni sesiones. La evaluación con agentes reales (#11) **no se ha ejecutado; presupuesto pendiente**. No hay evidencia de que la persona o las capas hayan engañado a la IA o consumido tokens del atacante.
+
 ## Web Bot Auth (v0.5c, unreleased)
 
 El verificador Web Bot Auth está **implementado, sin publicar**, y se activa mediante `webBotAuth.enabled` (por defecto `false`; desactivado no analiza firmas). Sigue `draft-ietf-webbotauth-httpsig-protocol-01` / RFC 9421 y acepta tanto `Signature-Agent` Dictionary como el formato bare-string anterior. Requiere WebCrypto con Ed25519; solo usa WebCrypto y los algoritmos no disponibles no otorgan confianza. Node y todos los adaptadores Web comparten esta verificación; las políticas de crawler existentes también se aplican.
@@ -514,7 +522,7 @@ El **laberinto experimental** requiere mediciones del operador con agentes reale
 
 - [Posicionamiento](../positioning.md) — el propósito, los límites de alcance y una tabla de afirmaciones honestas (afirmación / estado / evidencia).
 - [Comunidad](../community.md) — cómo contribuir adaptadores, firmas de detección, traducciones y RFC.
-- [Hoja de ruta](../roadmap.md) — v0.4a/v0.4b/v0.5a completados (sin publicar) y planes restantes; las extensiones persona/deception siguen en diseño.
+- [Hoja de ruta](../roadmap.md) — implementado, sin publicar, hasta persona / estado compartido / capas de v0.6a (opt-in, desactivados por defecto); el éxito falso y v0.7 siguen planificados.
 - [Seed y watch](../seed.md) — honeyfiles inertes, permisos, verificación y registros de acceso Linux aportados por el operador.
 - [Respuesta a incidentes](../incident-response.md) — línea de tiempo, registros acotados, métricas, confirmaciones, recordatorios opcionales y [hooks que solo registran](../examples/hooks/README.md).
 - [Guía de operación Edge](../edge.md) — integración de runtimes, ejemplos de StateStore, degradación y resolución de problemas.
