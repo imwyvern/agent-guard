@@ -6,6 +6,8 @@ import { runCLI } from '../../src/cli/commands.js';
 import { createWatchFromArgs } from '../../src/cli/watch.js';
 import { openRegularLog } from '../../src/log/file.js';
 import { isAllowedSystemRootSymlink } from '../../src/seed/paths.js';
+import { loadHoneyfiles } from '../../src/watch/files.js';
+import { createLogParser } from '../../src/watch/parser.js';
 
 vi.mock('node:fs', async importOriginal => {
     const fs = await importOriginal<typeof import('node:fs')>();
@@ -94,5 +96,25 @@ it.each(['directory', 'file'])('rejects a temporary %s symlink in seed, watch, i
         expect(runCLI(['init', '--dir', kind === 'directory' ? alias : real, '--write'], out)).toBe(2);
         closeSync(openRegularLog(input));
         expect(() => closeSync(openRegularLog(linkedInput))).toThrow();
+    } finally { rmSync(base, { recursive: true, force: true }); }
+});
+
+it.skipIf(process.platform !== 'darwin')('matches both /var and /private/var in honeyfile watch records', () => {
+    const base = mkdtempSync('/var/tmp/ag-watch-alias-');
+    try {
+        const logicalRoot = join(base, 'seed');
+        const canonicalRoot = `/private${logicalRoot}`;
+        const seed = join(base, 'seed.txt'), manifest = join(base, 'manifest.json'), registry = join(base, 'registry.json');
+        writeFileSync(seed, 'local-path-test-seed');
+        vi.stubEnv('AG_CANARY_SECRET', 'local-path-test-secret');
+        expect(runCLI(['seed', '--profile', 'generic', '--dir', logicalRoot, '--manifest', manifest, '--registry', registry,
+            '--seed-file', seed, '--env', 'test', '--write'], () => {})).toBe(0);
+        const targets = loadHoneyfiles(logicalRoot, manifest, 'test', registry);
+        const parser = createLogParser({ source: 'inotify', targets, project: 'paths', env: 'test' });
+        for (const root of [logicalRoot, canonicalRoot]) {
+            expect(parser.parseLine(`${join(root, '.env.backup')} ACCESS`)).toMatchObject([
+                { event: 'honeyfile_read', honeyfile: { path: '.env.backup' } },
+            ]);
+        }
     } finally { rmSync(base, { recursive: true, force: true }); }
 });

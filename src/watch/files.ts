@@ -2,7 +2,7 @@ import { closeSync, constants, fstatSync, openSync, readFileSync, realpathSync }
 import { dirname } from 'node:path';
 import { loadRegistry } from '../canary/registry.js';
 import { alphabet } from '../core/ulid-core.js';
-import { absolutePath, checkDirectories, checkTarget, destination, seedRoot } from '../seed/paths.js';
+import { absolutePath, checkDirectories, checkTarget, destination } from '../seed/paths.js';
 import { profiles, type SeedManifest } from '../seed/plan.js';
 import type { CanaryRegistry } from '../types.js';
 import { hasOnly } from './syntax.js';
@@ -33,7 +33,9 @@ function readMetadata(path: string): string {
 }
 
 export function loadHoneyfiles(directory: string, manifestPath: string, env: string, registryPath?: string): HoneyfileTarget[] {
-    const root = seedRoot(directory, false);
+    const logicalRoot = absolutePath(directory);
+    checkDirectories(logicalRoot);
+    const root = realpathSync(logicalRoot);
     const value = JSON.parse(readMetadata(manifestPath)) as SeedManifest;
     if (!value || value.version !== 1 || typeof value.profile !== 'string' || !Object.hasOwn(profiles, value.profile) || value.env !== env ||
         !Array.isArray(value.files) || value.files.length !== profiles[value.profile].length)
@@ -57,7 +59,10 @@ export function loadHoneyfiles(directory: string, manifestPath: string, env: str
         if (registry && !registry.canaries.some(entry => entry.id === file.canaryId && entry.env === env && entry.placement === placement))
             throw new Error('watch registry does not match manifest');
         const fd = openRegular(target);
-        try { return { path: file.path, placement, absolutePaths: [...new Set([target, realpathSync(target)])] }; }
+        try {
+            const logicalTarget = destination(logicalRoot, file.path);
+            return { path: file.path, placement, absolutePaths: [...new Set([logicalTarget, target, realpathSync(target)])] };
+        }
         finally { closeSync(fd); }
     });
 }
