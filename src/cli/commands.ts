@@ -9,6 +9,7 @@ import { runIncident, INCIDENT_USAGE } from './incident.js';
 import { runInit, INIT_USAGE } from './init.js';
 import { PROXY_USAGE } from './proxy.js';
 import type { AgentGuardEvent, CanaryRegistry } from '../types.js';
+import { formatCef, toStixBundle } from '../export/siem.js';
 export function scanFiles(root: string, registry?: CanaryRegistry): string[] {
     const findings: string[] = [];
     const walk = (file: string): void => {
@@ -75,14 +76,24 @@ export function runCLI(args: string[], out: (s: string) => void = console.log): 
             return 0;
         }
         if (command === 'report') {
+            const format = args.includes('--format') ? option('format') : 'markdown';
+            if (format !== 'markdown' && format !== 'cef' && format !== 'stix') throw new Error('format must be markdown, cef or stix');
             const duration = option('since') ?? '7d', match = /^(\d+)([dhm])$/.exec(duration);
             if (!match)
                 throw new Error('since must be e.g. 7d, 24h, 30m');
             const cutoff = Date.now() - Number(match[1]) * ({ d: 86400000, h: 3600000, m: 60000 }[match[2]!]!);
-            const file = args.slice(1).find((v, i, rest) => !v.startsWith('--') && (i === 0 || rest[i - 1] !== '--since'));
+            const file = args.slice(1).find((v, i, rest) => !v.startsWith('--') && (i === 0 || !['--since', '--format'].includes(rest[i - 1]!)));
             if (!file)
                 throw new Error('report requires a JSONL filename');
             const events = readFileSync(file, 'utf8').split('\n').filter(Boolean).map(line => JSON.parse(line) as AgentGuardEvent).filter(e => Date.parse(e.ts) >= cutoff);
+            if (format === 'cef') {
+                for (const e of events) out(formatCef(e));
+                return 0;
+            }
+            if (format === 'stix') {
+                out(JSON.stringify(toStixBundle(events), null, 2));
+                return 0;
+            }
             const counts: Record<string, number> = {};
             for (const e of events)
                 counts[e.event] = (counts[e.event] ?? 0) + 1;
@@ -91,7 +102,7 @@ export function runCLI(args: string[], out: (s: string) => void = console.log): 
             out(`\nSessions observed: ${new Set(events.map(e => e.req.client_key)).size}; delivery p95: ${latencies[Math.floor(latencies.length * .95)] ?? 0} ms. FP/detection rates require labeled simulation traffic.`);
             return 0;
         }
-        throw new Error('usage: agent-guard lint <path>, canary new|list|scan, report --since 7d <log.jsonl>\n' + SEED_USAGE + '\n' + WATCH_USAGE + '\n' + INCIDENT_USAGE + '\n' + INIT_USAGE + '\n' + PROXY_USAGE);
+        throw new Error('usage: agent-guard lint <path>, canary new|list|scan, report [--since 7d] [--format markdown|cef|stix] <log.jsonl>\n' + SEED_USAGE + '\n' + WATCH_USAGE + '\n' + INCIDENT_USAGE + '\n' + INIT_USAGE + '\n' + PROXY_USAGE);
     }
     catch (error) {
         out(error instanceof Error ? error.message : String(error));

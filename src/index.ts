@@ -18,3 +18,4 @@ export * from './scenarios/mcp.js';
 export { graphqlDecoys, graphqlForbiddenResponse, inspectGraphqlRequest } from './scenarios/graphql.js';
 export { lintSample, reservedHost, builtinPlacementSamples, lintBuiltins, lintFiles, lintPlacement } from './canary/lint.js';
 export type { LintSample, LintViolation } from './canary/lint.js';
+export * from './export/siem.js';
