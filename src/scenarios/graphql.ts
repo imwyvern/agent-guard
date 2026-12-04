@@ -230,7 +230,7 @@ function decoySelected(query: unknown, operationName: unknown): boolean {
 /** Inspect once after host body parsing, before GraphQL execution. The host maps
  * crawler_bypass to its native 404. Real queries and introspection pass through;
  * a decoy response must end routing before any application resolver executes. */
-export function inspectGraphqlRequest(guard: AgentGuard, request: AGRequest): Promise<AGDecision> {
+export function inspectGraphqlRequest(guard: Pick<AgentGuard, 'inspect'>, request: AGRequest): Promise<AGDecision> {
     let fieldName: string | undefined;
     try {
         const body = request.body;

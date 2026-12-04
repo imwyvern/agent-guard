@@ -4,8 +4,7 @@ import { utf8ByteLength } from '../crypto/bytes.js';
 import { matchesPath } from './scan.js';
 import type { WebDecoys } from './decoys.js';
 
-export async function webRequest(request: Request, config: AgentGuardConfig & { ipHeader?: string }, decoys: WebDecoys, connectionIp?: string, contextBody = false): Promise<AGRequest> {
-    const limits = inspectionLimits(config), url = new URL(request.url);
+export function requestFields(request: Request, url: URL, limits: ReturnType<typeof inspectionLimits>) {
     const headers = Object.create(null) as AGRequest['headers'], query = Object.create(null) as AGRequest['query'];
     let count = 0, remainingBytes = limits.maxHeaderBytes;
     for (const [name, value] of request.headers) {
@@ -31,6 +30,12 @@ export async function webRequest(request: Request, config: AgentGuardConfig & { 
         else if (Array.isArray(previous)) previous.push(text);
         else query[name] = [previous, text];
     }
+    return { headers, query };
+}
+
+export async function webRequest(request: Request, config: AgentGuardConfig & { ipHeader?: string }, decoys: WebDecoys, connectionIp?: string, contextBody = false): Promise<AGRequest> {
+    const limits = inspectionLimits(config), url = new URL(request.url);
+    const { headers, query } = requestFields(request, url, limits);
     const path = url.pathname + url.search;
     const ip = config.ipHeader ? configIp(request.headers.get(config.ipHeader), config.ipHeader) : connectionIp?.trim() || 'unknown';
     const req: AGRequest = { method: request.method, path, query, headers, ip: config.clientIp ? 'unknown' : ip };

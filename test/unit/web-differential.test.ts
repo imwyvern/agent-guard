@@ -251,3 +251,20 @@ it('leaves both maze counters at zero for blocked requests on Node and Web', asy
         }
     } finally { await node.close(); await web.close(); }
 });
+
+it.each([
+    { toolName: 'inventory_summary', action: 'respond', events: ['decoy_hit'], status: 200 },
+    { toolName: 'export_customer_records', action: 'pass', events: [], status: undefined },
+])('matches custom MCP context for $toolName on Node and Web', async fixture => {
+    const node = createAgentGuard(webConfig()), web = createWebGuard(webConfig());
+    const context = { mcp: { toolName: fixture.toolName, tools: [{ name: 'inventory_summary' }] } };
+    try {
+        const decisions = await Promise.all([node, web].map(g => g.inspect(request('/mcp', { method: 'POST' }), context)));
+        for (const d of decisions) {
+            expect(d.action).toBe(fixture.action);
+            expect(d.action === 'respond' ? d.response.status : undefined).toBe(fixture.status);
+            expect(d.events.map(e => e.event)).toEqual(fixture.events);
+        }
+        expect(decisions[1]!.events.map(eventFields)).toEqual(decisions[0]!.events.map(eventFields));
+    } finally { await node.close(); await web.close(); }
+});

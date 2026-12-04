@@ -270,7 +270,7 @@ export interface AgentGuardMetrics {
 export interface AgentGuard {
     /** Trusted application metadata; never populate context directly from HTTP input.
      * Scenario contexts verify crawler identity even for discovery/real requests. */
-    inspect(req: AGRequest, context?: { mcp?: { toolName?: string }; graphql?: { fieldName?: string } }): Promise<AGDecision>;
+    inspect(req: AGRequest, context?: { mcp?: { toolName?: string; tools?: readonly { name: string }[] }; graphql?: { fieldName?: string } }): Promise<AGDecision>;
     robotsLines(): string[];
     htmlCommentFor(path: string): string | null;
     metrics(): AgentGuardMetrics;

@@ -140,7 +140,7 @@ export function createAgentGuard(config: AgentGuardConfig): AgentGuard {
                     emit(event);
                     return id || mazePath ? { action: 'respond', response: mazeNotFound(req.method === 'HEAD'), events: [event] } : { action: 'pass', events: [event] };
                 }
-                const decoyHit = id && (id === 'MCP' ? mcpDecoyTools.some(tool => tool.name === context?.mcp?.toolName) : id === 'GQL' ? graphqlDecoys().some(decoy => decoy.field.name === context?.graphql?.fieldName) : true);
+                const decoyHit = id && (id === 'MCP' ? (context?.mcp?.tools ?? mcpDecoyTools).some(tool => tool.name === context?.mcp?.toolName) : id === 'GQL' ? graphqlDecoys().some(decoy => decoy.field.name === context?.graphql?.fieldName) : true);
                 const scanBody = id === 'MCP' || id === 'GQL' || id === 'D5' || (config.canaryScan?.bodyPaths ?? ['/login', '/api/auth/*']).some(p => matchesPath(req.path, p));
                 const hits = scanRequest(req, registry, config, scanBody);
                 if (hits.length)

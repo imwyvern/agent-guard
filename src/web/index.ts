@@ -43,7 +43,7 @@ export interface WebContext {
     clientIp?: string;
 }
 export interface WebInspectContext {
-    mcp?: { toolName?: string };
+    mcp?: { toolName?: string; tools?: readonly { name: string }[] };
     graphql?: { fieldName?: string };
 }
 export interface WebGuard {
@@ -113,7 +113,7 @@ export function createWebGuard(input: WebGuardConfig): WebGuard {
                 emit(event);
                 return id || mazePath ? { action: 'respond', response: notFound(req.method === 'HEAD'), events: [event] } : { action: 'pass', events: [event] };
             }
-            const decoyHit = id && (id === 'MCP' ? mcpDecoyTools.some(tool => tool.name === context?.mcp?.toolName) : id === 'GQL' ? graphqlDecoys().some(decoy => decoy.field.name === context?.graphql?.fieldName) : true);
+            const decoyHit = id && (id === 'MCP' ? (context?.mcp?.tools ?? mcpDecoyTools).some(tool => tool.name === context?.mcp?.toolName) : id === 'GQL' ? graphqlDecoys().some(decoy => decoy.field.name === context?.graphql?.fieldName) : true);
             const claimed = claimedCrawler(ua);
             let crawler: AgentGuardEvent['crawler'];
             if (claimed) {
@@ -218,3 +218,6 @@ export function createWebGuard(input: WebGuardConfig): WebGuard {
         async close() { closed = true; trap.setEnabled(false); await alerts.close(); },
     };
 }
+
+export * from '../scenarios/mcp.js';
+export { graphqlDecoys, graphqlForbiddenResponse, inspectGraphqlRequest } from '../scenarios/graphql.js';
