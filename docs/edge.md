@@ -378,3 +378,11 @@ Trap remains opt-in and default-off. Edge `trap.delay` occupies wall time and ma
 | Runtime integration uncertain | From this source checkout run `npm run smoke:workers` (miniflare/workerd), `npm run smoke:bun` or `npm run smoke:deno`. These are local smoke scripts, not deployment templates |
 
 Next return semantics are covered with structural request/event types, without installing Next. If a smoke runtime binary is absent, treat that smoke as skipped rather than passed. `npm run bench:latency:web` measures Web inspection latency separately from the Node TCP benchmark.
+
+## Event export and tracing
+
+The root and Web entries expose the same v0.5e APIs. Route the MCP endpoint to `suite.fetch(guard, request, host, { clientIp })` after constructing the suite with `mcpDecoys()`. A verified crawler or trusted signed agent receives the native 404 on discovery and calls. [MCP handler and limits](scenarios/mcp.md).
+
+Use `formatCef(event)` for a single CEF v0 line, `cefSink(write)` for a callback, or `toStixBundle(events)` for a STIX 2.1 object ready to serialize. The Node CLI reads the same JSONL window for each format, for example `agent-guard report --since 7d --format stix events.jsonl`. CEF includes the IP and user agent when present. The STIX exporter includes valid retained IPs and groups observations by incident ID.
+
+Pass `otelEventRecorder(() => trace.getActiveSpan())` as the guard's `onEvent` callback, using the application's tracer. The default minimum severity is `info`. A `decoy_hit` adds an `agent_guard.decoy_hit` span event with selected metadata. Set `includePath` to include the sanitized pathname or `setSpanAttributes` to record detection and the last event on the span itself. Missing spans and provider errors leave request handling intact.

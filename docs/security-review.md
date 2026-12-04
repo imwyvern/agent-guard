@@ -1,6 +1,12 @@
 # Middleware security review (v0.2)
 
-Scope: middleware internals, Node/Web entry points, canary authentication/scanning, crawler and opt-in Web Bot Auth verification, logging and alerts. Updated through v0.5c, unreleased (2026-11-23 HKT). Canaries remain inert. Default mode is detect / alert-only; v0.4a added explicit default-off trap controls. A replay/oversize input alone does not deny the host request in detect mode. No runtime dependencies were added; nothing here implies npm publication or deployment.
+Scope: middleware internals, Node/Web entry points, canary authentication/scanning, crawler and opt-in Web Bot Auth verification, logging and alerts. Updated through v0.5e, unreleased (2026-12-04 HKT). Canaries remain inert. Default mode is detect / alert-only; v0.4a added explicit default-off trap controls. A replay/oversize input alone does not deny the host request in detect mode. No runtime dependencies were added; nothing here implies npm publication or deployment.
+
+## MCP and observability boundaries in v0.5e
+
+- The MCP suite snapshots validated tools at construction and rejects name collisions with real tools during discovery. It checks UTF-8 byte limits on raw JSON and reads Web request streams incrementally. The Node host bounds the body before passing a parsed object. Valid requests enter inspection once. Verified crawlers and trusted signed agents receive a native 404. A decoy call never reaches the host handler, including for allowlisted callers. [MCP validation and protocol tests](../test/unit/mcp-streamable.test.ts).
+- CEF and STIX use sanitized copies and an explicit field selection. CEF escapes header delimiters, backslashes and extension equals signs. STIX emits deterministic UUIDs, resolves observation references within the bundle and groups events by incident. With no valid IP, a marked, reserved `agent-guard.invalid` placeholder supplies the endpoint required by the traffic object. Neither format exports request bodies or header maps. Standard canaries in exported free text are redacted. Retained IPs and user agents can appear in CEF, and valid IPs can appear in STIX. [Export tests](../test/unit/siem-export.test.ts).
+- Span attributes omit raw IP, user agent, header values, body and raw canary tokens. Paths require explicit opt-in and can contain application identifiers. Configure project and environment names as non-personal metadata. Client, incident and canary IDs allow correlation. The bridge attaches to a caller-supplied span, isolates provider exceptions and performs no transport. [Span tests](../test/unit/otel.test.ts).
 
 ## Limits
 

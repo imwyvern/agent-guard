@@ -294,6 +294,8 @@ export default app;
 
 ## MCP / LLM 工具端点诱饵
 
+v0.5e（未发布）的 Node 和 Web 入口均提供 `mcpDecoys()`，用于处理 Streamable HTTP JSON-RPC 2.0。套件可同时列出真实工具与三个预设诱饵，每次有效调用只检查一次。运行 `agent-guard report --format cef events.jsonl` 可逐行输出 CEF，使用 `--format stix` 可生成 STIX 2.1 Bundle。两个入口均导出 `formatCef`、`toStixBundle`，以及向当前 span 写入事件的零依赖 `otelEventRecorder`。
+
 ```sh
 npm run demo:mcp
 curl -s http://127.0.0.1:3000/mcp -H 'Content-Type: application/json' \

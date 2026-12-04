@@ -294,6 +294,8 @@ export default app;
 
 ## MCP / LLM 도구 엔드포인트 디코이
 
+v0.5e(미출시)의 Node 및 Web 진입점은 `mcpDecoys()`로 Streamable HTTP JSON-RPC 2.0 요청을 처리합니다. 실제 도구와 기본 디코이 세 개를 함께 나열하며 유효한 호출마다 한 번만 검사합니다. `agent-guard report --format cef events.jsonl`은 이벤트를 CEF 형식으로 한 줄씩 출력하고 `--format stix`는 STIX 2.1 번들을 생성합니다. 두 진입점 모두 `formatCef`, `toStixBundle`, 활성 span에 이벤트를 기록하는 무의존성 함수 `otelEventRecorder`를 제공합니다.
+
 ```sh
 npm run demo:mcp
 curl -s http://127.0.0.1:3000/mcp -H 'Content-Type: application/json' \

@@ -2,7 +2,7 @@
 
 This page states what agent-guard is for, what it ships today, and what it does not claim. It is the honest companion to the README.
 
-Status as of 2026-11-30 (HKT). v0.5d is available in the unreleased source tree. Author: agent-guard maintainers.
+Status as of 2026-12-04 (HKT). v0.5e is available in the unreleased source tree. Author: agent-guard maintainers.
 
 ## The pitch
 
@@ -46,6 +46,7 @@ Parts of that pitch are the direction of travel, not present-tense capability. T
 | Claim | Status | Evidence |
 | --- | --- | --- |
 | Isolated HTTP/API decoy routes and inert canaries detect exploratory scanning and credential replay | Shipped | Built-in D1–D5, MCP and GraphQL decoys; canary format and registry; local acceptance tests and demos |
+| MCP Streamable HTTP decoys and event export on Node and Web | Implemented, unreleased v0.5e | Single-inspection tool discovery and calls, CEF lines, STIX 2.1 bundles and span events on the host tracer. [MCP handling](scenarios/mcp.md) · [Event export](edge.md#event-export-and-tracing) |
 | Default mode is detect-and-alert only; it does not block, throttle, or retaliate unless the operator opts in | Shipped | `mode: 'detect'` default; trap flags default off; [trap-mode.md](trap-mode.md) |
 | Replay and decoy observations support early alerting and a response window | Shipped, unreleased; signal confidence varies, response actions are the operator's | Async alerts; timeline and two distinct dwell clocks; optional Node script runner with inert examples, no built-in key rotation/firewall changes; [incident response](incident-response.md) |
 | Opt-in trap mode can delay, rate-limit, or block a confirmed client | Shipped, default off | Independent flags, confirmation gates, kill switch, circuit breaker; crawler and allowlist immunity |

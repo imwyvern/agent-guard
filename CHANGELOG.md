@@ -5,6 +5,8 @@
 ## [Unreleased]
 
 ### Changed
+
+- 2026-12-04 (HKT)，v0.5e（unreleased）：Node 与 Web 的 inspect context 支持自定义 MCP 工具列表，Web 入口也导出 GraphQL helpers。`report` 共用原有时间窗，默认输出 Markdown。
 - 2026-11-30 (HKT)，v0.5d（unreleased）：macOS 路径校验允许经过验证的 `/var`、`/tmp`、`/etc` 系统根级软链，honeyfile 日志匹配接受逻辑路径与真实路径。六语 README 同步 #11 自检、#9 假成功 RFC 与书面安全评估草案。macOS Docker 29.5.2 的 DI-8f 宿主机端口发布问题待维护者批准修复。见[安全评审](docs/security-review.md)和[分发记录](docs/distribution.md)。
 - 2026-11-23 (HKT)，v0.5c（unreleased）：Node / Web 核心与全部适配器接入 Web Bot Auth 信任判断；只有验签成功且 Signature-Agent URL 列入 `trustedAgents` 才绕过 decoy / maze / 全部 trap，事件为 `crawler_bypass`、`ua_class: verified_crawler` 并附 `web_bot_auth` 元数据。不可信、无效或 unsupported 签名的决策与未签名请求一致；原有 crawler / allowlist 策略保留。同步六份 README、路线图、分发、Edge 与安全边界；Helm 仍 planned，真实 agent 评测 #11 尚未运行、预算待定。未发 npm、未部署或发布 Worker。
 - 2026-11-23 (HKT)：延迟门禁改为多次运行中位数：`bench:latency:hr` 按 `HR_OUTER_RUNS`（默认 3，每次重启服务器）次独立外层运行的 Δ 中位数判定并报告最小–最大范围与每次取值，任一外层运行有错误即失败；`bench:latency:web` 的运行次数可由 `WEB_RUNS`（默认 5）配置并报告范围。阈值不变（Δp50 ≤200 µs、Δp99 ≤1000 µs、heap ≤10 MB）。新增 [docs/bench-gate.md](docs/bench-gate.md) 及 README / 五语译本说明。
@@ -17,6 +19,8 @@
 - 2026-11-10 17:10 (HKT)：范围调整为纯开源研究（不部署）。移除特定站点集成内容；验证改为本地 Express / 原生 http demo + 自动化测试 + 流量模拟 benchmark；MVP 告警仅 webhook(HMAC) + console，Slack/Telegram/飞书/email 当时改为 future（已由 v0.4a 的 opt-in adapters 取代）；Fastify/Hono adapter 当时推迟（Hono 已于 v0.2 完成；Fastify/Koa 已于 v0.3a / unreleased 完成）；仓库提案写入工作默认值（imwyvern/agent-guard、@imwyvern/agent-guard、Apache-2.0、个人账号，pending Dan confirmation）；Codex 合同同步修订。
 
 ### Added
+
+- 2026-12-04 (HKT)，v0.5e（unreleased）：`mcpDecoys()` 支持预设与自定义工具、单次检查与爬虫 404 豁免。增加 CEF v0、STIX 2.1 导出与 CLI 格式选项，以及向活动 span 写入事件的零依赖 `otelEventRecorder`。见 [MCP 接入指南](docs/scenarios/mcp.md) 与 [Web API](docs/edge.md)。
 - 2026-11-30 (HKT)，v0.5d（unreleased）：Node / Web 增加无标签的 `agent_guard_trap_maze_served_total` 与 `agent_guard_trap_maze_crawled_total`，统计迷宫入口下发与成功跟进。见 [Trap mode](docs/trap-mode.md)。
 - 2026-11-30 (HKT)，v0.5d（unreleased）：`npm run bench:agents` 提供 #11 的本地回环评测框架与 stub 自检，新增 EV-1～EV-4 验收与[报告模板](docs/bench-agents-template.md)。真实 LLM 评测尚未运行，预算待批，模型调用及费用均为零。
 - 2026-11-23 (HKT)，v0.5c（unreleased）：WebCrypto-only `WebBotAuthVerifier`（`draft-ietf-webbotauth-httpsig-protocol-01` / RFC 9421），支持 Dictionary 与 legacy bare-string `Signature-Agent`、Ed25519、JWK thumbprint 与 (agent URL, key) 绑定。`webBotAuth.enabled` 默认关闭；默认静态 JWKS、无出站，显式注入 fetcher 才可按精确 allowHosts / HTTPS / 禁重定向 / 超时与大小限制抓取，缓存有界。根入口与 `/web` 导出可选 `acceptSignatureHeader`，从不自动添加响应头；无 nonce store，重放边界为 expires 与覆盖组件，零新增运行时依赖。

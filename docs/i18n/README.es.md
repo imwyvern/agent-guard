@@ -294,6 +294,8 @@ export default app;
 
 ## Señuelo de endpoint de herramientas MCP / LLM
 
+En v0.5e (aún sin publicar), Node y Web ofrecen `mcpDecoys()` para atender solicitudes JSON-RPC 2.0 mediante Streamable HTTP. El conjunto permite listar herramientas reales junto a tres señuelos predefinidos y realiza una sola inspección por llamada válida. Use `agent-guard report --format cef events.jsonl` para obtener una línea CEF por evento o `--format stix` para generar un paquete STIX 2.1. Ambos puntos de entrada exportan `formatCef`, `toStixBundle` y `otelEventRecorder`, que registra eventos en el span activo sin añadir dependencias.
+
 ```sh
 npm run demo:mcp
 curl -s http://127.0.0.1:3000/mcp -H 'Content-Type: application/json' \

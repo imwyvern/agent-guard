@@ -294,6 +294,8 @@ export default app;
 
 ## MCP / LLM ツールエンドポイントのデコイ
 
+v0.5e（未リリース）では、Node と Web の両方で `mcpDecoys()` が Streamable HTTP JSON-RPC 2.0 に対応します。実際のツールと 3 種類の標準デコイを一緒に公開でき、有効な呼び出しを 1 回だけ検査します。`agent-guard report --format cef events.jsonl` はイベントを CEF 形式で 1 行ずつ出力し、`--format stix` は STIX 2.1 バンドルを生成します。両方のエントリーポイントから `formatCef`、`toStixBundle`、アクティブな span にイベントを記録する依存パッケージ不要の `otelEventRecorder` を利用できます。
+
 ```sh
 npm run demo:mcp
 curl -s http://127.0.0.1:3000/mcp -H 'Content-Type: application/json' \

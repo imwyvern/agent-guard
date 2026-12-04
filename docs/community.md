@@ -84,6 +84,8 @@ Preserve dry-run defaults, 0600/no-overwrite/path safety, deterministic inert va
 
 ### Persona / scenario pack (roadmap)
 
+The v0.5e MCP suite accepts small, neutral tool definitions. Contributions should cover discovery, an inert permission error and a native 404 for trusted clients on both Node and Web. Keep the legacy one-tool preset compatible. Event export changes should include fixtures for private fields, CEF escaping, STIX references, and tracing provider failures. [MCP scenario](scenarios/mcp.md) · [Export and tracing](edge.md#event-export-and-tracing).
+
 GraphQL helpers and a [local demo](../examples/graphql-demo/server.ts) ship in v0.3a (unreleased); see also the [API-only placement guide](scenarios/api-only.md) and existing [MCP scenario](scenarios/mcp.md). Richer decoy personas and a reusable pack format for docs sites, cloud-console style, and other scenarios remain **roadmap proposals**. See [deception.md](deception.md) and [docs/scenarios/](scenarios/). If you want to contribute a pack, open a [design RFC](../.github/ISSUE_TEMPLATE/rfc.md) first and describe the format, isolation rules, and tests. Do not add a pack loader to the core until that RFC is accepted.
 
 Until then, scenario work should stay as documented examples plus tests, following the MCP and GraphQL helpers and demos: fake data only, inert canaries, `noindex` / `no-store`, no imperative or hidden-character lure text, and verified crawlers never see decoy content.

@@ -1,6 +1,6 @@
-# agent-guard Roadmap（v0.5d，unreleased）
+# agent-guard Roadmap（v0.5e，unreleased）
 
-> 状态更新于 2026-11-30（HKT）。v0.5d 源码包含 macOS 系统根级软链兼容、迷宫下发与跟进计数，以及 #11 本地回环评测框架。版本顺序与交付范围见 [v0.5–v0.7 实施规划](plan-v0.5-v0.7.md)。作者为 agent-guard 维护者。
+> 状态更新于 2026-12-04（HKT）。v0.5e 已实现 MCP Streamable HTTP 诱饵、CEF/STIX 导出与 OpenTelemetry span 记录。v0.5d 源码包含 macOS 系统根级软链兼容、迷宫下发与跟进计数，以及 #11 本地回环评测框架。版本顺序与交付范围见 [v0.5–v0.7 实施规划](plan-v0.5-v0.7.md)。作者为 agent-guard 维护者。
 > 范围约束不变：**detect + alert only** 为默认；canary 永远 inert；decoy 永远 `noindex`；verified crawler 永远不进 decoy；任何 blocking / budget trap 只能 opt-in 且默认关闭；不做生产环境 reverse prompt injection、不做全站 tarpit、不攻击任何第三方系统；不 fork、不复制其他项目代码（尤其 GPL 的 Beelzebub，只借鉴思路）。
 > 定位与诚实声明见 [positioning.md](positioning.md)：这是服务器层面的**最后一道行程绊线与早期预警 / 延迟层**，不能替代补丁、WAF 或最小权限。
 
@@ -65,7 +65,7 @@ README 六个语言版本的顶部都有同一份短列表。贡献入口见 [co
 
 ## 4. v0.3 —— 多 runtime + 多场景 + 深度检测
 
-> **v0.3a / unreleased 已完成**：Fastify/Koa Node 适配器与共享验收、GraphQL helper/演示、API-only 放置文档、per-session incident、canary propagation tracing、placement linter/CLI，以及 README/五语译本和社区文档。当时为 detect-only；v0.4a 已补充 opt-in、默认关闭的 trap delay/rateLimit/block、实验性 maze、自托管 callback canary、告警 adapters 与 Prometheus 导出；机械 timing 自动观测，不参与处置。Web-standard core / Edge 已在 v0.4b 实现（unreleased）；Web Bot Auth 已在 v0.5c 实现（unreleased）；完整 MCP Streamable HTTP 与其余行为信号仍未完成。
+> **v0.3a / unreleased 已完成**：Fastify/Koa Node 适配器与共享验收、GraphQL helper/演示、API-only 放置文档、per-session incident、canary propagation tracing、placement linter/CLI，以及 README/五语译本和社区文档。当时为 detect-only；v0.4a 已补充 opt-in、默认关闭的 trap delay/rateLimit/block、实验性 maze、自托管 callback canary、告警 adapters 与 Prometheus 导出；机械 timing 自动观测，不参与处置。Web-standard core / Edge 已在 v0.4b 实现（unreleased）；Web Bot Auth 已在 v0.5c 实现（unreleased）；v0.5e 已实现无状态 MCP Streamable HTTP JSON 处理，其余行为信号仍待实现。
 
 ### 4.1 Runtimes
 | 项目 | Rationale | Risk | Acceptance |
@@ -79,7 +79,7 @@ README 六个语言版本的顶部都有同一份短列表。贡献入口见 [co
 | 场景 | 设计要点 | Acceptance |
 | --- | --- | --- |
 | **API-only backend**（✅ 文档完成，v0.3a / unreleased） | 无 HTML lure；canary 放在 OpenAPI `example`、错误响应的 `docs_url`、假 `/.well-known/` 文件 | [放置指南](scenarios/api-only.md) + Express demo 配置变体；现有 JSON 客户端 AC 与传播单测保留响应行为 |
-| **MCP server / LLM tool endpoint**（v0.2 示例升级为一等公民 `mcpDecoys()`） | 支持 Streamable HTTP JSON-RPC；decoy tool 只返回 permission error；description 经 lint（无 imperative / 无 U+200B–200F, U+202A–202E, U+2060, U+FEFF） | tool-description linter 有测试；`tools/call` decoy 必告警 |
+| **MCP Streamable HTTP**（✅ done，v0.5e / unreleased） | Node / Web 的 `mcpDecoys()` 支持预设与自定义工具、一次检查与惰性拒绝 | 有界 POST、GET/DELETE 405、可信爬虫 404。[场景与接入](scenarios/mcp.md) |
 | **GraphQL**（✅ done，v0.3a / unreleased） | decoy field / type（如 `internalAdminUsers`）只在 introspection 里出现，查询即告警；不影响真实 schema | introspection 正常；查询 decoy field 告警；不改变真实 resolver |
 | **SPA + auth API** | canary 放在 source map / 构建产物注释中的 inert 假 key，`/api/auth` 旁的 decoy 路由 | Lighthouse 无回归；真人登录流程零告警 |
 | **Docs site** | `llms.txt` / docs 页面里的 opt-in inert canary；decoy 页 `noindex` | 搜索引擎 crawler 零进入；`llms.txt` lure 默认关 |
@@ -103,9 +103,9 @@ README 六个语言版本的顶部都有同一份短列表。贡献入口见 [co
 
 | 项目 | Rationale | Risk | Acceptance |
 | --- | --- | --- | --- |
-| **OpenTelemetry**（span event + attributes，可选 peer） | 接入现有 tracing | 引入依赖 → 仅 optional peer，core 零依赖 | 示例里在 OTel collector 看到 `agent_guard.decoy_hit` |
+| **OpenTelemetry**（✅ done，v0.5e / unreleased） | `otelEventRecorder` 向现有 span 写入事件 | 结构化接口，零依赖，默认省略路径 | Node 与 Web 的 span 事件、筛选、故障隔离测试 |
 | **Prometheus metrics**（✅ done，v0.4a / unreleased；`prometheusText` / `prometheusHandler`，不默认挂载） | 运维习惯 | 指标泄露 decoy 路径 → 默认不暴露路径 label | 文本 `# HELP` / `# TYPE` 格式测试；无 promtool 依赖、无路径 label |
-| **Structured log sinks**：Node 有界 sanitized JSONL `log.file` 已在 v0.5a 实现；syslog、CEF / STIX 2.1 导出仍规划中（借鉴 Oubliette 的思路，自写） | SOC 集成 | 字段膨胀 → 遵守现有 event schema 版本化 | schema 测试；CLI `report` 支持导出 |
+| **CEF / STIX 2.1 导出**（✅ done，v0.5e / unreleased） | `formatCef`、`cefSink`、`toStixBundle` 接入 SOC，Node JSONL 已在 v0.5a 实现，syslog 仍在规划中 | 清洗字段、转义单行 CEF、可解析的 STIX 引用 | `report --format` 支持 markdown、cef、stix |
 | **Supply chain**：npm provenance、CycloneDX SBOM、signed tags、OpenSSF Scorecard workflow | 安全工具自身必须可信 | 需要 Dan 批准 npm publish 才有意义 | Scorecard ≥ 7；SBOM 随 release 附带 |
 | **Opt-in delay / rateLimit / block 与实验性 maze**（✅ done，v0.4a / unreleased） | 对已确认的 decoy 命中者消耗其预算（借鉴 AI Labyrinth，但**有限深度、默认关、noindex、verified crawler 不进**） | 默认关；verified crawler / allowlist 免疫；replay / high incident 或先前信号 + 检测分闸门（block 只认前两者）；TTL/LRU、预算、kill switch、断路器 | 默认配置不生效；模拟 crawler 免疫；v0.3b 字节比 1:1，maze 未经自身真实 agent 测量不应启用 |
 | **Community**：docs site（静态站，GitHub Pages）、贡献指南扩展、good-first-issue 标签、威胁模型公开讨论 | 长期维护 | 维护负担 | docs site 构建进 CI |

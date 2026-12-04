@@ -1,8 +1,40 @@
-# MCP / LLM tool endpoint decoy（本地示例）
+# MCP / LLM tool endpoint decoy
 
 本示例研究暴露在 HTTP 上的 MCP（Model Context Protocol）endpoint 被枚举、随后调用内部工具的行为。威胁映射到 OWASP MCP Top 10 的 MCP01（Token Mismanagement & Secret Exposure）与 MCP08（Lack of Audit & Telemetry）：公开的 `tools/list` 可能暴露敏感能力名称，探测者可能试图使用泄漏凭据调用这些能力；缺少调用审计则难以发现这种尝试。一次枚举本身不证明恶意，本示例仅对 decoy 调用与有效 canary replay 告警。
 
-## 运行与协议
+## Node 与 Web 套件（v0.5e，未发布）
+
+根入口和 `@imwyvern/agent-guard/web` 均导出 `mcpDecoys()`。每个服务创建一次套件。默认预设为 `export_customer_records`、`list_service_account_metadata`、`get_deployment_config_summary`。通过 `tools` 追加工具，或用 `includePreset: false` 替换预设。旧的 `mcpDecoyTools` 仍只包含第一个工具。
+
+```ts
+import { mcpDecoys, type WebGuard } from '@imwyvern/agent-guard/web';
+
+const suite = mcpDecoys({ tools: [{ name: 'archive_metadata', description: 'Archive metadata.' }] });
+const host = {
+    tools: [{ name: 'echo', description: 'Echo text.', inputSchema: { type: 'object' } }],
+    callTool: async (_name: string, args: Record<string, unknown>) => ({
+        content: [{ type: 'text', text: String(args.text ?? '') }],
+    }),
+};
+export function handleMcp(guard: WebGuard, request: Request) {
+    return suite.fetch(guard, request, host);
+}
+```
+
+Node 路由使用 `await suite.handleRequest(guard, req, host)`，按 `response.status`、`headers`、`body` 写回。Web 路由可以通过第四个参数 `{ clientIp }` 传入受信任的直连地址。保留请求的原始 URL 供签名验证。套件已对每个合法 POST 或非 POST 请求检查一次，挂载路由时应避免重复调用中间件。宿主继续负责真实工具的授权和参数校验。
+
+创建时工具总数为 1–32，名称为 1–64 个 ASCII 字母、数字、下划线或连字符。描述上限为 512 UTF-8 字节，object schema 的 JSON 上限为 4096 字节。套件校验并冻结元数据，拒绝含凭据前缀、隐藏字符和 URL 的描述或 schema。`mergeTools` 遇到真实工具与诱饵重名会抛错。
+
+| 请求 | 结果 |
+| --- | --- |
+| POST 单个 JSON-RPC 2.0 请求 | 支持 `initialize`、`ping`、`tools/list`、`tools/call`。输入默认最多 16 KiB，可用 `maxBodyBytes` 调整。传入已解析对象时，由宿主限制原始 body 字节数。 |
+| 真实工具调用 | 默认 detect 模式仍执行宿主 handler，参数中有效 canary 的回放产生告警。 |
+| 诱饵调用 | 返回 `-32003 Permission denied`，allowlist 客户端同样无法执行诱饵。显式启用的 trap 可先返回 403 或 429。 |
+| Notification、batch、非法 JSON | 分别返回空 204、`-32600`、`-32700`。 |
+| GET 或 DELETE | 405，`Allow: POST`。该无状态接口只提供 JSON 响应。 |
+| 已验证爬虫或受信 Web Bot Auth 客户端 | 发现、调用及非 POST 请求均返回原生纯文本 404。 |
+
+## 本地 v0.2 示例
 
 ```sh
 npm run demo:mcp

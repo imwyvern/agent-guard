@@ -292,6 +292,8 @@ export default app;
 
 ## MCP / LLM tool endpoint decoy
 
+In v0.5e (unreleased), Node and Web hosts can mount `mcpDecoys()` to serve Streamable HTTP JSON-RPC 2.0. The suite lists real tools alongside three preset decoys and inspects each valid call once. Use `agent-guard report --format cef events.jsonl` for CEF lines or `--format stix` for a STIX 2.1 bundle. Both entry points export `formatCef`, `toStixBundle`, and the zero-dependency `otelEventRecorder` for recording events on an active span.
+
 ```sh
 npm run demo:mcp
 curl -s http://127.0.0.1:3000/mcp -H 'Content-Type: application/json' \
