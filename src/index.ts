@@ -19,3 +19,4 @@ export { graphqlDecoys, graphqlForbiddenResponse, inspectGraphqlRequest } from '
 export { lintSample, reservedHost, builtinPlacementSamples, lintBuiltins, lintFiles, lintPlacement } from './canary/lint.js';
 export type { LintSample, LintViolation } from './canary/lint.js';
 export * from './export/siem.js';
+export * from './telemetry/otel.js';

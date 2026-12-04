@@ -222,3 +222,4 @@ export function createWebGuard(input: WebGuardConfig): WebGuard {
 export * from '../scenarios/mcp.js';
 export { graphqlDecoys, graphqlForbiddenResponse, inspectGraphqlRequest } from '../scenarios/graphql.js';
 export * from '../export/siem.js';
+export * from '../telemetry/otel.js';

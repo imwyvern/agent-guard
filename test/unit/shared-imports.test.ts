@@ -14,6 +14,7 @@ const shared = [
     ...readdirSync(fileURLToPath(new URL('../../src/web/', import.meta.url)), { recursive: true, encoding: 'utf8' }).filter(f => f.endsWith('.ts')).map(f => 'web/' + f),
     'decoys/responses.ts', 'decoys/fake-data-core.ts', 'alerts/signing.ts', 'alerts/format.ts', 'alerts/shared.ts', 'lures/html-comment.ts',
     'export/siem.ts',
+    'telemetry/otel.ts',
 ];
 
 it('keeps shared modules and their complete import graph free of Node globals and imports', () => {
