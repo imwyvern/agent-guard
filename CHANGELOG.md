@@ -6,6 +6,8 @@
 
 ### Changed
 
+- 2026-12-07 (HKT)，v0.5f（unreleased）加入 RFC 5424 导出与 Node `syslogAdapter`（TLS、TCP、UDP）。Node 与 Web/Edge 均支持可选的 robots、HTML、`llms.txt` 变换和 AIPREF `Content-Usage` 偏好头。新增 `spaBundleComment` 构建辅助器、[SPA 登录](docs/scenarios/spa-auth.md)与[文档站](docs/scenarios/docs-site.md)场景指南。
+
 - 2026-12-04 (HKT)，v0.5e（unreleased）：Node 与 Web 的 inspect context 支持自定义 MCP 工具列表，Web 入口也导出 GraphQL helpers。`report` 共用原有时间窗，默认输出 Markdown。
 - 2026-11-30 (HKT)，v0.5d（unreleased）：macOS 路径校验允许经过验证的 `/var`、`/tmp`、`/etc` 系统根级软链，honeyfile 日志匹配接受逻辑路径与真实路径。六语 README 同步 #11 自检、#9 假成功 RFC 与书面安全评估草案。macOS Docker 29.5.2 的 DI-8f 宿主机端口发布问题待维护者批准修复。见[安全评审](docs/security-review.md)和[分发记录](docs/distribution.md)。
 - 2026-11-23 (HKT)，v0.5c（unreleased）：Node / Web 核心与全部适配器接入 Web Bot Auth 信任判断；只有验签成功且 Signature-Agent URL 列入 `trustedAgents` 才绕过 decoy / maze / 全部 trap，事件为 `crawler_bypass`、`ua_class: verified_crawler` 并附 `web_bot_auth` 元数据。不可信、无效或 unsupported 签名的决策与未签名请求一致；原有 crawler / allowlist 策略保留。同步六份 README、路线图、分发、Edge 与安全边界；Helm 仍 planned，真实 agent 评测 #11 尚未运行、预算待定。未发 npm、未部署或发布 Worker。

@@ -304,6 +304,8 @@ export default app;
 
 En v0.5e (aún sin publicar), Node y Web ofrecen `mcpDecoys()` para atender solicitudes JSON-RPC 2.0 mediante Streamable HTTP. El conjunto permite listar herramientas reales junto a tres señuelos predefinidos y realiza una sola inspección por llamada válida. Use `agent-guard report --format cef events.jsonl` para obtener una línea CEF por evento o `--format stix` para generar un paquete STIX 2.1. Ambos puntos de entrada exportan `formatCef`, `toStixBundle` y `otelEventRecorder`, que registra eventos en el span activo sin añadir dependencias.
 
+En v0.5f, aún sin publicar, `report --format markdown|cef|stix|syslog` permite exportar un registro RFC 5424 por evento. En Node, `syslogAdapter` admite TLS, TCP y UDP. En Web/Edge, `applyLures` ofrece las mismas transformaciones opcionales que en Node, incluida la cabecera de preferencias `Content-Usage` de IETF AIPREF. La guía de [SPA y API de autenticación](../scenarios/spa-auth.md) explica cómo insertar un marcador inerte en un comentario de compilación con `spaBundleComment`. La guía de [sitios de documentación](../scenarios/docs-site.md) muestra cómo seleccionar las páginas que llevan señuelos.
+
 ```sh
 npm run demo:mcp
 curl -s http://127.0.0.1:3000/mcp -H 'Content-Type: application/json' \
@@ -337,6 +339,7 @@ Todos los campos públicos tienen valores por defecto documentados en [src/types
 | `lures.robots` | `manual`; `append` conserva la respuesta robots del anfitrión, `off` desactiva la integración |
 | `lures.htmlComment` | `false`; `{ paths: ['/login'] }` lo activa; ≤120 bytes/página |
 | `lures.llmsTxt` | `false`; añade una referencia solo a una respuesta correcta existente |
+| `lures.contentUsage` | Desactivado por defecto. `{ 'train-ai': 'n' }` añade la preferencia a las respuestas de la aplicación y respeta la cabecera existente. |
 | `canaryScan.headers` / `query` | Ambos `true`; las rutas se examinan siempre |
 | `canaryScan.bodyPaths` / `maxBodyBytes` | `['/login', '/api/auth/*']` / 16384; D5 se examina siempre |
 | `crawler.verify` / `timeoutMs` / `failOpen` | `true` / 300 / `true` |

@@ -304,6 +304,8 @@ export default app;
 
 v0.5e（未发布）的 Node 和 Web 入口均提供 `mcpDecoys()`，用于处理 Streamable HTTP JSON-RPC 2.0。套件可同时列出真实工具与三个预设诱饵，每次有效调用只检查一次。运行 `agent-guard report --format cef events.jsonl` 可逐行输出 CEF，使用 `--format stix` 可生成 STIX 2.1 Bundle。两个入口均导出 `formatCef`、`toStixBundle`，以及向当前 span 写入事件的零依赖 `otelEventRecorder`。
 
+v0.5f（未发布）的 `report --format markdown|cef|stix|syslog` 新增 RFC 5424 输出，每个事件一行。Node 的 `syslogAdapter` 支持 TLS、TCP 和 UDP。Web/Edge 的 `applyLures` 与 Node 支持相同的可选响应变换，包括 IETF AIPREF 的 `Content-Usage` 偏好头。[SPA 与认证 API](../scenarios/spa-auth.md) 介绍如何用 `spaBundleComment` 放置惰性构建注释；[文档站指南](../scenarios/docs-site.md) 介绍如何选择诱饵页面。
+
 ```sh
 npm run demo:mcp
 curl -s http://127.0.0.1:3000/mcp -H 'Content-Type: application/json' \
@@ -337,6 +339,7 @@ v0.3a 导出 `graphqlDecoys()` 与 `inspectGraphqlRequest(guard, request)`。将
 | `lures.robots` | `manual`；`append` 保留宿主的 robots 响应，`off` 禁用集成 |
 | `lures.htmlComment` | `false`；`{ paths: ['/login'] }` 选择启用；每页 ≤120 bytes |
 | `lures.llmsTxt` | `false`；仅向已有的成功响应追加一条引用 |
+| `lures.contentUsage` | 默认关闭。可用 `{ 'train-ai': 'n' }` 为放行响应声明偏好，保留宿主已有的响应头。 |
 | `canaryScan.headers` / `query` | 均为 `true`；路径始终扫描 |
 | `canaryScan.bodyPaths` / `maxBodyBytes` | `['/login', '/api/auth/*']` / 16384；D5 始终扫描 |
 | `crawler.verify` / `timeoutMs` / `failOpen` | `true` / 300 / `true` |

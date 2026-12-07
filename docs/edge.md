@@ -91,10 +91,18 @@ All six Web entries (`/web`, `/workers`, `/next`, `/deno`, `/bun`, `/hono-web`) 
 | Web Bot Auth | Opt-in, default-off, WebCrypto Ed25519; trusted URL + valid signature bypasses decoy/maze/trap; no store required for static keys | Same; `fetchKeys.cache` is a separate optional key-cache setting | Same verifier, independent of crawler DNS |
 | `trap.delay` | Default-off; current decoy delay path needs store-backed admission | Default-off, explicit opt-in, capped at 3000 ms; discouraged on edge (wall-time billing) | Default-off opt-in trap delay |
 | Registry files / `crawler.ipRangesFile` / DNS resolver options | Rejected: use an in-memory registry, `ua-bypass` or `custom` | Same | Node filesystem/DNS options available |
-| Node robots/HTML/llms response transforms and `prometheusHandler` | Not exposed by the Web guard; host owns response integration and metrics routing | Same | Node integration APIs available |
+| Opt-in robots, HTML, llms.txt and Content-Usage | `applyLures(request, response)` on passed responses | Same | Built into host adapters |
+| Prometheus HTTP handler | Host routes `prometheusText()` | Same | `prometheusHandler` available |
+| RFC 5424 Syslog | `formatSyslog` and `syslogSink` | Same | Formatting and socket delivery |
 | Node propagation observations (`dwell_ms`, `client_keys_seen`) | Not collected by the Web core; replay still includes ID and placement/path provenance | Not added by providing a store | Process-local issuance/replay tracing |
 
 Missing store means these stateful features are off; supplying `memoryStore()` enables them **within one isolate only**. Neither isolate reuse nor durable persistence implies global rate-limit/block enforcement. Trap is default-off in every runtime; `setTrapEnabled(true)` does not opt into individual features. The maze remains experimental: the simulation byte ratio is 1:1, not demonstrated token drain. See [trap mode](trap-mode.md) and [Exhaust](exhaust.md).
+
+## Optional response lures
+
+Workers, Hono Web, Bun and Deno call `guard.applyLures(request, response)` after the host handles a passed request. In a custom handler, return the response from `guard.handle` when it intercepts. Otherwise pass the host response to `applyLures`. Next middleware returns before the host creates its response. Apply response transforms where that response is available.
+
+With the defaults, callers receive the identical response object. With `lures.contentUsage: { 'train-ai': 'n' }`, ordinary responses gain a preference header if the host omitted it. The original body stream passes through. Text additions require an opted-in path, status 200, a non-HEAD request and an unencoded response. The HTML comment additionally requires HTML content. On a completed rewrite of up to 1 MiB, the guard recalculates the UTF-8 content length and removes stale validators. Larger responses retain their original bytes. Ignoring a preference has no effect on scoring or access. [Docs scenario](scenarios/docs-site.md) · [Build-time SPA comments](scenarios/spa-auth.md)
 
 ## Minimal host examples
 
@@ -384,5 +392,7 @@ Next return semantics are covered with structural request/event types, without i
 The root and Web entries expose the same v0.5e APIs. Route the MCP endpoint to `suite.fetch(guard, request, host, { clientIp })` after constructing the suite with `mcpDecoys()`. A verified crawler or trusted signed agent receives the native 404 on discovery and calls. [MCP handler and limits](scenarios/mcp.md).
 
 Use `formatCef(event)` for a single CEF v0 line, `cefSink(write)` for a callback, or `toStixBundle(events)` for a STIX 2.1 object ready to serialize. The Node CLI reads the same JSONL window for each format, for example `agent-guard report --since 7d --format stix events.jsonl`. CEF includes the IP and user agent when present. The STIX exporter includes valid retained IPs and groups observations by incident ID.
+
+For RFC 5424, use `formatSyslog(event)`, `syslogSink(write, options)` or `agent-guard report --format syslog events.jsonl`. The default facility is 10. Set `hostname`, `appName`, `procId` or a private-enterprise `sdId` to match your collector. The default `agent_guard@32473` uses the documentation PEN. The root entry provides `syslogAdapter({ host, port })` for a Node alert destination. TLS is the default and validates the receiver certificate. TLS and TCP use octet-counting. UDP uses a single datagram capped at 2048 UTF-8 bytes by default. Non-loopback TCP or UDP requires explicit `allowInsecureLocal: true`. Web rejects these socket adapters at creation. [Security review](security-review.md)
 
 Pass `otelEventRecorder(() => trace.getActiveSpan())` as the guard's `onEvent` callback, using the application's tracer. The default minimum severity is `info`. A `decoy_hit` adds an `agent_guard.decoy_hit` span event with selected metadata. Set `includePath` to include the sanitized pathname or `setSpanAttributes` to record detection and the last event on the span itself. Missing spans and provider errors leave request handling intact.

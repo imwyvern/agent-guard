@@ -1,6 +1,6 @@
 # 下一阶段实施规划：服务器层预警与拖延（v0.4b → v0.7）
 
-> 状态更新于 2026-12-07（HKT）。v0.4b 至 v0.5e 已交付到 unreleased 源码树；v0.6a persona、共享状态与分层泄露已实现 / unreleased，opt-in、默认关闭。v0.5d 增加 macOS 路径兼容、迷宫计数及 #11 本地框架。真实 LLM 评测尚未运行，预算待批。Helm 与 v0.7 仍在规划中；假成功（Issue #9）已有 RFC 与书面安全评估草案，运行时实现仍待单独批准。[评测报告模板](bench-agents-template.md) · [#9 RFC](rfc-fake-success.md)。
+> 状态更新于 2026-12-07（HKT）。v0.4b 至 v0.5f 已交付到 unreleased 源码树；v0.6a persona、共享状态与分层泄露已实现 / unreleased，opt-in、默认关闭。v0.5d 增加 macOS 路径兼容、迷宫计数及 #11 本地框架。真实 LLM 评测尚未运行，预算待批。Helm 与 v0.7 仍在规划中；假成功（Issue #9）已有 RFC 与书面安全评估草案，运行时实现仍待单独批准。[评测报告模板](bench-agents-template.md) · [#9 RFC](rfc-fake-success.md)。
 > 起点：Dan 的定位——「放假配置和假密钥，攻击者的 AI 一碰就告警，再拖慢它，给运维留出处置时间」。本文保留版本计划，并以 [seed.md](seed.md)、[incident-response.md](incident-response.md) 与 [positioning.md](positioning.md) 标注当前已实现范围。
 > 范围约束不变：canary 永远 inert、不用任何真实厂商凭据格式、不做生产环境 reverse prompt injection、不做对第三方的外联探测、默认 detect-only、trap 与 deception 全部 opt-in。agent-guard 只提供程序和部署模板，**不替任何人部署**。
 
@@ -14,6 +14,7 @@
 | v0.5c（已实现，unreleased） | Workers 模板与正向身份验证 | E-5 detect-only 本地源码模板；WebCrypto Web Bot Auth（草案 -01，兼容 legacy bare-string），验签默认关闭、无默认出站 | v0.5b / Web core |
 | v0.5d（已实现，unreleased） | macOS 兼容、迷宫计数与本地评测 | ④ `bench/agents` 的四条件 stub 自检、报告模板与 EV-1～EV-4。#11 真实评测等待预算批准 | v0.5b / Node 与 Web 计数 |
 | v0.5e（已实现，unreleased） | MCP Streamable HTTP 与事件导出 | Node / Web 共享 `mcpDecoys()`、CEF / STIX 2.1 与零依赖 OpenTelemetry。CLI 按时间窗输出三种格式 | v0.5c 信任判断与现有事件 schema |
+| v0.5f（已实现，unreleased） | RFC 5424 与 SPA / 文档站场景 | Node/Web 导出，Node TLS、TCP、UDP 告警。可选 AIPREF 偏好、Edge 响应变换、构建期惰性注释。[SPA](scenarios/spa-auth.md) · [Docs](scenarios/docs-site.md) | v0.5e 事件清洗与现有诱饵、爬虫豁免 |
 | v0.6a（已实现 / unreleased，opt-in、默认关闭） | 人设与观测层 | ⑤ 统一人设 + 共享状态 + 分层泄露；不含假成功 | v0.5e / Web core；效果评测未运行，不宣传骗过 AI 或 token 消耗 |
 | v0.6 后续（规划，未交付） | 假成功（Issue #9） | 合成只读视图，拟 opt-in、默认关闭；D2/D5 当前仍拒绝；#9 RFC 与书面安全评估已起草 | 书面安全评估、单独批准与真实 agent 评测 |
 | v0.7（规划，未交付） | 独立蜜罐机 | ⑥ `decoy-host` 独立进程 / 容器，与真实业务隔离 | v0.5 假文件、v0.6a 人设 |

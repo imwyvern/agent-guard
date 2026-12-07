@@ -304,6 +304,8 @@ export default app;
 
 v0.5e（未リリース）では、Node と Web の両方で `mcpDecoys()` が Streamable HTTP JSON-RPC 2.0 に対応します。実際のツールと 3 種類の標準デコイを一緒に公開でき、有効な呼び出しを 1 回だけ検査します。`agent-guard report --format cef events.jsonl` はイベントを CEF 形式で 1 行ずつ出力し、`--format stix` は STIX 2.1 バンドルを生成します。両方のエントリーポイントから `formatCef`、`toStixBundle`、アクティブな span にイベントを記録する依存パッケージ不要の `otelEventRecorder` を利用できます。
 
+未リリースの v0.5f では、`report --format markdown|cef|stix|syslog` でイベントごとに RFC 5424 レコードを出力できます。Node の `syslogAdapter` は TLS、TCP、UDP に対応します。Web/Edge の `applyLures` でも Node と同じ応答変換を選択でき、IETF AIPREF の `Content-Usage` ヘッダーで利用に関する希望を示せます。[SPA と認証 API](../scenarios/spa-auth.md) では `spaBundleComment` を使ってビルド成果物のコメントに無効な認証情報を配置する方法を、[ドキュメントサイト](../scenarios/docs-site.md) では対象ページの選び方を説明しています。
+
 ```sh
 npm run demo:mcp
 curl -s http://127.0.0.1:3000/mcp -H 'Content-Type: application/json' \
@@ -337,6 +339,7 @@ HTML のない API については [API 専用ガイド](../scenarios/api-only.m
 | `lures.robots` | `manual`；`append` はホストの robots 応答を保持し、`off` は統合を無効化 |
 | `lures.htmlComment` | `false`；`{ paths: ['/login'] }` でオプトイン；1 ページあたり ≤120 bytes |
 | `lures.llmsTxt` | `false`；既存の成功レスポンスに参照を追加するのみ |
+| `lures.contentUsage` | 既定は無効。`{ 'train-ai': 'n' }` を指定すると、通過したリクエストの応答に利用の希望を付加します。既存のヘッダーは維持されます。 |
 | `canaryScan.headers` / `query` | どちらも `true`；パスは常にスキャン |
 | `canaryScan.bodyPaths` / `maxBodyBytes` | `['/login', '/api/auth/*']` / 16384；D5 は常にスキャン |
 | `crawler.verify` / `timeoutMs` / `failOpen` | `true` / 300 / `true` |

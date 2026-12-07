@@ -304,6 +304,8 @@ export default app;
 
 v0.5e(미출시)의 Node 및 Web 진입점은 `mcpDecoys()`로 Streamable HTTP JSON-RPC 2.0 요청을 처리합니다. 실제 도구와 기본 디코이 세 개를 함께 나열하며 유효한 호출마다 한 번만 검사합니다. `agent-guard report --format cef events.jsonl`은 이벤트를 CEF 형식으로 한 줄씩 출력하고 `--format stix`는 STIX 2.1 번들을 생성합니다. 두 진입점 모두 `formatCef`, `toStixBundle`, 활성 span에 이벤트를 기록하는 무의존성 함수 `otelEventRecorder`를 제공합니다.
 
+미출시 v0.5f의 `report --format markdown|cef|stix|syslog`는 이벤트마다 RFC 5424 레코드 한 줄을 출력할 수 있습니다. Node의 `syslogAdapter`는 TLS, TCP, UDP 전송을 지원합니다. Web/Edge의 `applyLures`에서도 Node와 같은 응답 변환을 선택하고 IETF AIPREF의 `Content-Usage` 헤더로 콘텐츠 이용에 대한 선호를 표시할 수 있습니다. [SPA 및 인증 API](../scenarios/spa-auth.md)는 `spaBundleComment`로 빌드 주석에 인증 권한이 없는 표식을 넣는 방법을, [문서 사이트](../scenarios/docs-site.md)는 미끼를 추가할 페이지를 고르는 방법을 설명합니다.
+
 ```sh
 npm run demo:mcp
 curl -s http://127.0.0.1:3000/mcp -H 'Content-Type: application/json' \
@@ -337,6 +339,7 @@ HTML이 없는 API는 [API 전용 가이드](../scenarios/api-only.md)를 참고
 | `lures.robots` | `manual`; `append`는 호스트 robots 응답을 보존하고, `off`는 통합을 비활성화 |
 | `lures.htmlComment` | `false`; `{ paths: ['/login'] }`로 옵트인; 페이지당 ≤120 bytes |
 | `lures.llmsTxt` | `false`; 이미 성공한 응답에만 참조를 추가 |
+| `lures.contentUsage` | 기본값은 꺼짐입니다. `{ 'train-ai': 'n' }`으로 통과한 요청의 응답에 선호 사항을 표시하며 기존 헤더는 유지합니다. |
 | `canaryScan.headers` / `query` | 둘 다 `true`; 경로는 항상 스캔 |
 | `canaryScan.bodyPaths` / `maxBodyBytes` | `['/login', '/api/auth/*']` / 16384; D5는 항상 스캔 |
 | `crawler.verify` / `timeoutMs` / `failOpen` | `true` / 300 / `true` |

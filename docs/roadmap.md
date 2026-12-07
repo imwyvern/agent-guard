@@ -1,6 +1,6 @@
 # agent-guard Roadmap（v0.6a persona 与分层泄露已实现，unreleased）
 
-> 状态更新于 2026-12-07（HKT）。v0.6a 已实现 opt-in、默认关闭的 persona、共享状态与分层泄露。v0.5e 已实现 MCP Streamable HTTP 诱饵、CEF/STIX 导出与 OpenTelemetry span 记录。v0.5d 源码包含 macOS 系统根级软链兼容、迷宫下发与跟进计数，以及 #11 本地回环评测框架。假成功（#9）、Helm 与 v0.7 仍规划中；真实 agent 评测 #11 尚未运行、预算待定。版本顺序与交付范围见 [v0.5–v0.7 实施规划](plan-v0.5-v0.7.md)。作者为 agent-guard 维护者。
+> 状态更新于 2026-12-07（HKT）。v0.6a 已实现 opt-in、默认关闭的 persona、共享状态与分层泄露。v0.5f 已实现 Syslog 导出与传输、Node/Web 可选响应变换以及 SPA 与文档站场景。v0.5e 已实现 MCP Streamable HTTP 诱饵、CEF/STIX 导出与 OpenTelemetry span 记录。v0.5d 源码包含 macOS 系统根级软链兼容、迷宫下发与跟进计数，以及 #11 本地回环评测框架。假成功（#9）、Helm 与 v0.7 仍规划中；真实 agent 评测 #11 尚未运行、预算待定。版本顺序与交付范围见 [v0.5–v0.7 实施规划](plan-v0.5-v0.7.md)。作者为 agent-guard 维护者。
 
 > 范围约束不变：**detect + alert only** 为默认；canary 永远 inert；decoy 永远 `noindex`；verified crawler 永远不进 decoy；任何 blocking / budget trap 只能 opt-in 且默认关闭；不做生产环境 reverse prompt injection、不做全站 tarpit、不攻击任何第三方系统；不 fork、不复制其他项目代码（尤其 GPL 的 Beelzebub，只借鉴思路）。
 > 定位与诚实声明见 [positioning.md](positioning.md)：这是服务器层面的**最后一道行程绊线与早期预警 / 延迟层**，不能替代补丁、WAF 或最小权限。
@@ -32,6 +32,8 @@ README 六个语言版本的顶部都有同一份短列表。贡献入口见 [co
 
 2026-11-23（HKT）同类动态：Beelzebub 仓库现位于 [beelzebub-labs/beelzebub](https://github.com/beelzebub-labs/beelzebub)（GPL-3.0），本周主要为 mcp-go 与文档依赖更新，无新功能需跟进；仅借鉴思路，不复制代码。Web Bot Auth 正式草案仍是 `draft-ietf-webbotauth-httpsig-protocol-01`（2026-10-29），编辑稿日期 2026-11-15，本实现依据 -01，兼容 legacy bare-string `Signature-Agent`；验证器与 Node/Web 信任接入现已在 v0.5c 实现（unreleased）。
 
+2026-12-05 的外围草案 `draft-suresh-webbotauth-verification-outcome-03` 跟踪验证结果的表达。当前验签实现继续依据工作组协议草案 `draft-ietf-webbotauth-httpsig-protocol-01`，信任仍需有效签名和运营者配置的 agent URL。[外围草案版本](https://datatracker.ietf.org/doc/html/draft-suresh-webbotauth-verification-outcome-03)
+
 | 项目 / 机制 | 定位 | 对 agent-guard 的启发 | 我们不做的部分 |
 | --- | --- | --- | --- |
 | **Sundew**（sundew.sh） | 独立部署的 AI-agent honeypot；persona engine 让每个实例长得不一样；MCP traps、REST traps；五类行为信号（timing、path enumeration、header、prompt leakage、MCP behavior chain） | ① per-deployment 随机化（anti-fingerprinting）；② session 级行为评分；③ 通过 `robots.txt` / `ai-plugin.json` / OpenAPI / MCP 广告吸引 agent | 我们是**嵌入真实站点的 middleware**，不是独立蜜罐主机；不用 LLM 生成内容 |
@@ -42,7 +44,7 @@ README 六个语言版本的顶部都有同一份短列表。贡献入口见 [co
 | **agent-canary / decoy-tripwire / mcp-canary / Agent Tripwire** | 面向 agent runtime 的 tripwire：decoy MCP tools、honeytoken 写进 tool description、per-run marker | ① `P(touch(C) | compliant) ≈ 0` 作为 canary 设计判据；② benign trip rate、time-to-trip 等指标；③ MCP decoy tool 返回 "plausible permission error" | 我们只做 HTTP 侧，不做 agent-side broker / fail-closed |
 | **Cloudflare AI Labyrinth** | 对不守 no-crawl 的 crawler 注入隐形 `nofollow` 链接，进入 AI 生成的迷宫；只记录不拦截 | 隐形链接 + `nofollow` + `noindex` + "Served vs Crawls" 比率指标 | **不做无限迷宫 / 全站 tarpit**；最多 opt-in 的有限深度 maze |
 | **Web Bot Auth**（IETF `webbotauth` WG，`draft-ietf-webbotauth-httpsig-protocol-01`，基于 RFC 9421 HTTP Message Signatures） | agent 用 Ed25519 对 `@authority` 与 `signature-agent` 等组件签名；`Signature-Agent` 直接指向 HTTPS JWKS；`tag="web-bot-auth"` | **v0.5c 已实现 / unreleased**：默认关闭、静态 JWKS 无出站；只有签名有效且 URL 列入 trustedAgents 才 bypass decoy/maze/trap | -01 Dictionary 与 legacy bare-string 均兼容；仅 WebCrypto Ed25519；可选 fetcher 受精确 allowHosts、HTTPS、禁重定向、超时/大小与缓存上限约束 |
-| **robots.txt / AIPREF / ai.txt / llms.txt** | IETF AIPREF：`Content-Usage` 写进 robots.txt 和 HTTP header（`train-ai=n` 等）；`/.well-known/ai.txt`、`llms.txt` 为社区约定 | decoy 路径在 robots.txt `Disallow` → 守规矩的 crawler 永远不会碰；可选输出 `Content-Usage` header；`llms.txt` 是新的 agent 入口（可作为 opt-in lure 位置，但 lure 必须 inert） | 偏好不是强制，不把"违反偏好"本身当攻击 |
+| **robots.txt / AIPREF / ai.txt / llms.txt** | IETF AIPREF：`Content-Usage` 写进 robots.txt 和 HTTP header（`train-ai=n` 等）；`/.well-known/ai.txt`、`llms.txt` 为社区约定 | decoy 路径在 robots.txt `Disallow` → 守规矩的 crawler 永远不会碰；v0.5f 支持可选 `Content-Usage` header 和 robots 偏好行；`llms.txt` 是新的 agent 入口（可作为 opt-in lure 位置，但 lure 必须 inert） | 偏好不是强制，不把"违反偏好"本身当攻击 |
 | **MCP / LLM tool endpoint 攻击面**（OWASP MCP Top 10、OWASP MCP Cheat Sheet） | tool poisoning、rug pull、tool shadowing、confused deputy、token 泄露（MCP01）、缺审计（MCP08）、shadow MCP server（MCP09） | 暴露在 HTTP 上的 MCP（Streamable HTTP, JSON-RPC）同样会被扫描：`/mcp`、`/sse`、`tools/list`、`tools/call` 枚举；decoy tool 被调用 = 高置信信号 | decoy tool description **不能含 imperative / 隐藏字符**（否则我们自己就成了 tool poisoning）；不回传诱导文本 |
 
 **定位总结**：其他项目大多是"独立蜜罐"或"agent 侧 tripwire"。agent-guard 的差异点是 **嵌入 Node ≥20 或 Web / Edge 应用的零运行时依赖 middleware（v0.4b 已实现，unreleased）**，强调 **以零误报为目标（verified crawler / allowlist bypass）+ inert canary + 可观测**；并不保证识别人类或恶意意图。
@@ -86,8 +88,8 @@ README 六个语言版本的顶部都有同一份短列表。贡献入口见 [co
 | **API-only backend**（✅ 文档完成，v0.3a / unreleased） | 无 HTML lure；canary 放在 OpenAPI `example`、错误响应的 `docs_url`、假 `/.well-known/` 文件 | [放置指南](scenarios/api-only.md) + Express demo 配置变体；现有 JSON 客户端 AC 与传播单测保留响应行为 |
 | **MCP Streamable HTTP**（✅ done，v0.5e / unreleased） | Node / Web 的 `mcpDecoys()` 支持预设与自定义工具、一次检查与惰性拒绝 | 有界 POST、GET/DELETE 405、可信爬虫 404。[场景与接入](scenarios/mcp.md) |
 | **GraphQL**（✅ done，v0.3a / unreleased） | decoy field / type（如 `internalAdminUsers`）只在 introspection 里出现，查询即告警；不影响真实 schema | introspection 正常；查询 decoy field 告警；不改变真实 resolver |
-| **SPA + auth API** | canary 放在 source map / 构建产物注释中的 inert 假 key，`/api/auth` 旁的 decoy 路由 | Lighthouse 无回归；真人登录流程零告警 |
-| **Docs site** | `llms.txt` / docs 页面里的 opt-in inert canary；decoy 页 `noindex` | 搜索引擎 crawler 零进入；`llms.txt` lure 默认关 |
+| **SPA + auth API**（✅ done，v0.5f / unreleased） | canary 放在 source map / 构建产物注释中的 inert 假 key，`/api/auth` 旁的 decoy 路由 | Lighthouse 无回归；真人登录流程零告警。[构建与验证](scenarios/spa-auth.md) |
+| **Docs site**（✅ done，v0.5f / unreleased） | `llms.txt` / docs 页面里的 opt-in inert canary；decoy 页 `noindex` | 搜索引擎 crawler 零进入；`llms.txt` lure 默认关。[文档站设置](scenarios/docs-site.md) |
 
 ### 4.3 Deeper detection
 | 项目 | Rationale | Risk | Acceptance |
@@ -112,7 +114,8 @@ README 六个语言版本的顶部都有同一份短列表。贡献入口见 [co
 | --- | --- | --- | --- |
 | **OpenTelemetry**（✅ done，v0.5e / unreleased） | `otelEventRecorder` 向现有 span 写入事件 | 结构化接口，零依赖，默认省略路径 | Node 与 Web 的 span 事件、筛选、故障隔离测试 |
 | **Prometheus metrics**（✅ done，v0.4a / unreleased；`prometheusText` / `prometheusHandler`，不默认挂载） | 运维习惯 | 指标泄露 decoy 路径 → 默认不暴露路径 label | 文本 `# HELP` / `# TYPE` 格式测试；无 promtool 依赖、无路径 label |
-| **CEF / STIX 2.1 导出**（✅ done，v0.5e / unreleased） | `formatCef`、`cefSink`、`toStixBundle` 接入 SOC，Node JSONL 已在 v0.5a 实现，syslog 仍在规划中 | 清洗字段、转义单行 CEF、可解析的 STIX 引用 | `report --format` 支持 markdown、cef、stix |
+| **CEF / STIX 2.1 导出**（✅ done，v0.5e / unreleased） | `formatCef`、`cefSink`、`toStixBundle` 接入 SOC，Node JSONL 已在 v0.5a 实现 | 清洗字段、转义单行 CEF、可解析的 STIX 引用 | `report --format` 支持 markdown、cef、stix |
+| **RFC 5424 Syslog**（✅ done，v0.5f / unreleased） | Node/Web 格式化，CLI 按时间窗输出，Node 可选 TLS/TCP/UDP 传输 | 结构化字段转义，默认 TLS，非回环明文须显式允许 | [格式、边界与回环传输测试](../test/unit/syslog.test.ts) |
 | **Supply chain**：npm provenance、CycloneDX SBOM、signed tags、OpenSSF Scorecard workflow | 安全工具自身必须可信 | 需要 Dan 批准 npm publish 才有意义 | Scorecard ≥ 7；SBOM 随 release 附带 |
 | **Opt-in delay / rateLimit / block 与实验性 maze**（✅ done，v0.4a / unreleased） | 对已确认的 decoy 命中者消耗其预算（借鉴 AI Labyrinth，但**有限深度、默认关、noindex、verified crawler 不进**） | 默认关；verified crawler / allowlist 免疫；replay / high incident 或先前信号 + 检测分闸门（block 只认前两者）；TTL/LRU、预算、kill switch、断路器 | 默认配置不生效；模拟 crawler 免疫；v0.3b 字节比 1:1，maze 未经自身真实 agent 测量不应启用 |
 | **Community**：docs site（静态站，GitHub Pages）、贡献指南扩展、good-first-issue 标签、威胁模型公开讨论 | 长期维护 | 维护负担 | docs site 构建进 CI |

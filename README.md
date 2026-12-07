@@ -302,6 +302,8 @@ export default app;
 
 In v0.5e (unreleased), Node and Web hosts can mount `mcpDecoys()` to serve Streamable HTTP JSON-RPC 2.0. The suite lists real tools alongside three preset decoys and inspects each valid call once. Use `agent-guard report --format cef events.jsonl` for CEF lines or `--format stix` for a STIX 2.1 bundle. Both entry points export `formatCef`, `toStixBundle`, and the zero-dependency `otelEventRecorder` for recording events on an active span.
 
+The unreleased v0.5f CLI accepts `report --format markdown|cef|stix|syslog`. Select `syslog` for one RFC 5424 record per event. Node's `syslogAdapter` sends records over TLS, TCP or UDP. Web/Edge `applyLures` supports the same optional response additions as Node, including the IETF AIPREF `Content-Usage` preference header. The guides show how to place an inert build comment with `spaBundleComment` and select documentation pages for lures. [SPA and auth API](docs/scenarios/spa-auth.md) · [Docs site](docs/scenarios/docs-site.md)
+
 ```sh
 npm run demo:mcp
 curl -s http://127.0.0.1:3000/mcp -H 'Content-Type: application/json' \
@@ -335,6 +337,7 @@ Every public field has defaults documented in [src/types.ts](src/types.ts). Requ
 | `lures.robots` | `manual`; `append` preserves the host robots response, `off` disables integration |
 | `lures.htmlComment` | `false`; `{ paths: ['/login'] }` opts in; ≤120 bytes/page |
 | `lures.llmsTxt` | `false`; appends a reference only to an existing successful response |
+| `lures.contentUsage` | Off by default. A dictionary such as `{ 'train-ai': 'n' }` adds a preference to passed responses and preserves an existing header. |
 | `canaryScan.headers` / `query` | Both `true`; paths always scanned |
 | `canaryScan.bodyPaths` / `maxBodyBytes` | `['/login', '/api/auth/*']` / 16384; D5 always scanned |
 | `crawler.verify` / `timeoutMs` / `failOpen` | `true` / 300 / `true` |
