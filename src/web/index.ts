@@ -60,7 +60,7 @@ export function createWebGuard(input: WebGuardConfig): WebGuard {
     if (input.crawler?.ipRangesFile) throw new Error('crawler.ipRangesFile is Node-only');
     if (input.crawler?.verify === true || input.crawler?.verify === 'dns' || input.crawler?.resolver || input.crawler?.extraSuffixes)
         throw new Error('DNS crawler verification is Node-only; use ua-bypass or custom on Web');
-    if (input.alerts?.adapters.some(adapter => ['smtp', 'tcp'].some(name => adapter.name.toLowerCase().includes(name)))) throw new Error('SMTP/TCP alerts are unavailable on Web; use webhook / Slack / Telegram / Feishu');
+    if (input.alerts?.adapters.some(adapter => ['smtp', 'tcp', 'syslog'].some(name => adapter.name.toLowerCase().includes(name)))) throw new Error('SMTP/TCP alerts are unavailable on Web; use webhook / Slack / Telegram / Feishu');
     if (input.store && !['get', 'set', 'delete'].every(method => typeof (input.store as unknown as Record<string, unknown>)[method] === 'function')) throw new Error('store must implement get, set and delete');
     if (input.ipHeader !== undefined && (!input.ipHeader || !onlyCharacters(input.ipHeader, asciiAlphanumeric + "!#$%&'*+.^_`|~-"))) throw new Error('ipHeader must be a header name');
     const delay = input.trap?.delay;

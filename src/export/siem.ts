@@ -99,3 +99,57 @@ export function toStixBundle(events: readonly AgentGuardEvent[], options?: { cre
     }
     return { type: 'bundle', id: stixId('bundle', JSON.stringify(ordered.map(e => e.event_id))), objects: [...objects.values()] };
 }
+
+export interface SyslogOptions {
+    facility?: number;
+    hostname?: string;
+    appName?: string;
+    procId?: string;
+    sdId?: string;
+}
+
+const syslogSeverity = { critical: 2, high: 3, medium: 4, info: 6, debug: 7 };
+
+function headerField(value: string, limit: number): string {
+    let field = '';
+    for (const ch of value) {
+        if (ch >= '!' && ch <= '~') field += ch;
+        if (field.length === limit) break;
+    }
+    return field || '-';
+}
+
+function validSdId(id: string): boolean {
+    const at = id.indexOf('@');
+    if (id.length < 3 || id.length > 32 || at < 1 || id.length - at < 2 || id.length - at > 11) return false;
+    for (let i = 0; i < id.length; i++) {
+        const ch = id[i]!;
+        if (ch < '!' || ch > '~' || '=]"'.includes(ch) || (i > at && (ch < '0' || ch > '9'))) return false;
+    }
+    return true;
+}
+
+export function formatSyslog(event: AgentGuardEvent, options: SyslogOptions = {}): string {
+    const e = exportEvent(event);
+    const { facility = 10, sdId = 'agent_guard@32473' } = options;
+    if (!Number.isSafeInteger(facility) || facility < 0 || facility > 23) throw new RangeError('invalid syslog facility');
+    if (!validSdId(sdId)) throw new Error('invalid syslog SD-ID');
+    const time = Date.parse(e.ts);
+    const header = ['<' + (facility * 8 + syslogSeverity[e.severity]) + '>1', Number.isFinite(time) ? new Date(time).toISOString() : '-',
+        headerField(options.hostname ?? e.project, 255), headerField(options.appName ?? 'agent-guard', 48),
+        headerField(options.procId ?? '-', 128), headerField(e.event, 32)];
+    const params = [sdId];
+    for (const [key, value] of Object.entries({
+        env: e.env, event_id: e.event_id, severity: e.severity, method: e.req.method, path: e.req.path,
+        client_key: e.req.client_key, ip: e.req.ip, ua_class: e.req.ua_class, decoy_id: e.decoy?.id,
+        canary_id: e.canary?.id, placement: e.canary?.placement, incident_id: e.incident?.id,
+        confidence: e.incident?.confidence, score: e.score === undefined ? undefined : String(e.score),
+    })) {
+        if (typeof value === 'string' && value) params.push(key + '="' + value.replaceAll('\\', '\\\\').replaceAll('"', '\\"').replaceAll(']', '\\]') + '"');
+    }
+    return header.join(' ') + ' [' + params.join(' ') + '] agent-guard ' + e.event + ' ' + e.req.method + ' ' + e.req.path;
+}
+
+export function syslogSink(write: (line: string) => void = console.log, options?: SyslogOptions): (event: AgentGuardEvent) => void {
+    return event => write(formatSyslog(event, options));
+}

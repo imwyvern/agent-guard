@@ -20,3 +20,4 @@ export { lintSample, reservedHost, builtinPlacementSamples, lintBuiltins, lintFi
 export type { LintSample, LintViolation } from './canary/lint.js';
 export * from './export/siem.js';
 export * from './telemetry/otel.js';
+export * from './alerts/syslog.js';

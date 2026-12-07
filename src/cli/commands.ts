@@ -9,7 +9,7 @@ import { runIncident, INCIDENT_USAGE } from './incident.js';
 import { runInit, INIT_USAGE } from './init.js';
 import { PROXY_USAGE } from './proxy.js';
 import type { AgentGuardEvent, CanaryRegistry } from '../types.js';
-import { formatCef, toStixBundle } from '../export/siem.js';
+import { formatCef, formatSyslog, toStixBundle } from '../export/siem.js';
 export function scanFiles(root: string, registry?: CanaryRegistry): string[] {
     const findings: string[] = [];
     const walk = (file: string): void => {
@@ -77,7 +77,7 @@ export function runCLI(args: string[], out: (s: string) => void = console.log): 
         }
         if (command === 'report') {
             const format = args.includes('--format') ? option('format') : 'markdown';
-            if (format !== 'markdown' && format !== 'cef' && format !== 'stix') throw new Error('format must be markdown, cef or stix');
+            if (format !== 'markdown' && format !== 'cef' && format !== 'stix' && format !== 'syslog') throw new Error('format must be markdown, cef, stix or syslog');
             const duration = option('since') ?? '7d', match = /^(\d+)([dhm])$/.exec(duration);
             if (!match)
                 throw new Error('since must be e.g. 7d, 24h, 30m');
@@ -86,8 +86,8 @@ export function runCLI(args: string[], out: (s: string) => void = console.log): 
             if (!file)
                 throw new Error('report requires a JSONL filename');
             const events = readFileSync(file, 'utf8').split('\n').filter(Boolean).map(line => JSON.parse(line) as AgentGuardEvent).filter(e => Date.parse(e.ts) >= cutoff);
-            if (format === 'cef') {
-                for (const e of events) out(formatCef(e));
+            if (format === 'cef' || format === 'syslog') {
+                for (const e of events) out(format === 'cef' ? formatCef(e) : formatSyslog(e));
                 return 0;
             }
             if (format === 'stix') {
@@ -102,7 +102,7 @@ export function runCLI(args: string[], out: (s: string) => void = console.log): 
             out(`\nSessions observed: ${new Set(events.map(e => e.req.client_key)).size}; delivery p95: ${latencies[Math.floor(latencies.length * .95)] ?? 0} ms. FP/detection rates require labeled simulation traffic.`);
             return 0;
         }
-        throw new Error('usage: agent-guard lint <path>, canary new|list|scan, report [--since 7d] [--format markdown|cef|stix] <log.jsonl>\n' + SEED_USAGE + '\n' + WATCH_USAGE + '\n' + INCIDENT_USAGE + '\n' + INIT_USAGE + '\n' + PROXY_USAGE);
+        throw new Error('usage: agent-guard lint <path>, canary new|list|scan, report [--since 7d] [--format markdown|cef|stix|syslog] <log.jsonl>\n' + SEED_USAGE + '\n' + WATCH_USAGE + '\n' + INCIDENT_USAGE + '\n' + INIT_USAGE + '\n' + PROXY_USAGE);
     }
     catch (error) {
         out(error instanceof Error ? error.message : String(error));
