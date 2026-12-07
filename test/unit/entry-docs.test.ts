@@ -48,7 +48,7 @@ it.each(readmes)('%s documents default-off v0.6a persona/layers and pending fake
     const section = text.split('## Persona and layered leaks (v0.6a, unreleased)')[1]!.split('\n## ')[0]!;
     for (const phrase of [...personaPhrases[path]!, 'deception.persona: true', 'deception.layers: true',
         'D1 / D3 / D4', 'seed --persona', 'inert', 'noindex,nofollow,noarchive',
-        'decoy_hit', 'canary_replay', 'persona.id', 'deception.layer', 'v0.5c', "mode: 'detect'", '#9', '#11']) {
+        'decoy_hit', 'canary_replay', 'persona.id', 'deception.layer', 'v0.5e', "mode: 'detect'", '#9', '#11']) {
         expect(section).toContain(phrase);
     }
     expect(section).toContain(path === 'README.md' ? '(docs/deception.md)' : '(../deception.md)');
