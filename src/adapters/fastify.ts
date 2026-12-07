@@ -1,3 +1,4 @@
+import { contentUsageHeader } from '../lures/aipref.js';
 import type { FastifyPluginAsync, FastifyRequest } from 'fastify';
 import type { AgentGuard, AgentGuardConfig } from '../types.js';
 import { createAgentGuard } from '../index.js';
@@ -24,6 +25,8 @@ export function agentGuard(configOrGuard: AgentGuardConfig | AgentGuard): Fastif
             const path = passed.get(req);
             if (path === undefined) return payload;
             try {
+                if (config?.lures?.contentUsage && !reply.hasHeader('Content-Usage'))
+                    reply.header('Content-Usage', contentUsageHeader(config.lures.contentUsage));
                 const body = lureResponse(guard, config, req.method, path, reply.statusCode, reply.getHeader('content-type'), reply.getHeader('content-encoding'), payload);
                 if (body !== undefined) {
                     reply.header('content-length', Buffer.byteLength(body));

@@ -1,3 +1,4 @@
+import type { AiprefUsageMap } from './lures/aipref.js';
 import type { WebBotAuthOptions, WebBotAuthReason } from './crawler/web-bot-auth-types.js';
 
 export type Severity = 'debug' | 'info' | 'medium' | 'high' | 'critical';
@@ -99,7 +100,7 @@ export interface AgentGuardEvent {
         /** Registry placement where this inert token originated. */ leaked_at?: string;
         /** Replay pathname (without query). */ replayed_at?: string;
         /** Milliseconds since first decoy delivery; absent after eviction/restart. */ dwell_ms?: number;
-        /** Distinct replaying client keys in bounded process-local state, saturated at 8. */ client_keys_seen?: number;
+        /** Distinct replaying client keys in bounded instance-local state, saturated at 8. */ client_keys_seen?: number;
     };
     incident?: {
         id: string;
@@ -217,6 +218,8 @@ export interface AgentGuardConfig {
         /** Default project-derived .invalid domain; non-.invalid names are rejected. */ siteName?: string;
     };
     lures?: {
+        /** Default false; optional RFC 9651 IETF AIPREF Content-Usage preference header on passed responses. Preference only, never enforced. */
+        contentUsage?: AiprefUsageMap | false;
         /** Default manual (authoritative §9). */ robots?: 'append' | 'manual' | 'off';
         /** Default false; adds at most 120 bytes on selected paths. */ htmlComment?: {
             paths: string[];
@@ -236,7 +239,7 @@ export interface AgentGuardConfig {
         /** Default true on DNS errors/timeouts. */ failOpen?: boolean;
         /** Default empty; suffixes keyed by crawler family. */ extraSuffixes?: Record<string, string[]>;
         /** Default absent; offline JSON { crawler: [CIDR, ...] }. */ ipRangesFile?: string;
-        /** Default node:dns/promises; inject for offline tests. */ resolver?: Resolver;
+        /** Node defaults to its DNS resolver. Inject one for offline tests. */ resolver?: Resolver;
     };
     /** Disabled by default, with no signature parsing or outbound discovery. */
     webBotAuth?: WebBotAuthOptions;

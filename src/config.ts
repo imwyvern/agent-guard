@@ -1,3 +1,4 @@
+import { contentUsageHeader } from './lures/aipref.js';
 import type { AgentGuard, AgentGuardConfig } from './types.js';
 import { agentUrl, isJwks } from './crawler/web-bot-auth-keys.js';
 export class AgentGuardConfigError extends Error {
@@ -6,6 +7,10 @@ export class AgentGuardConfigError extends Error {
 export function validateConfig(c: AgentGuardConfig): void {
     if (c.mode !== 'detect' && c.mode !== 'trap')
         throw new AgentGuardConfigError('mode must be "detect" or "trap"');
+    if (c.lures?.contentUsage !== undefined && c.lures.contentUsage !== false) {
+        try { contentUsageHeader(c.lures.contentUsage); }
+        catch { throw new AgentGuardConfigError('lures.contentUsage must be a valid Content-Usage dictionary'); }
+    }
     validateTrap(c.trap);
     validateHooks(c.hooks);
     validateWebBotAuth(c.webBotAuth);

@@ -1,3 +1,5 @@
+import { appendConfiguredReference } from '../lures/llms.js';
+import { setLureResponse } from './hono-web.js';
 import type { MiddlewareHandler } from 'hono';
 import type { IncomingMessage } from 'node:http';
 import type { AgentGuard, AgentGuardConfig, AGRequest } from '../types.js';
@@ -5,10 +7,10 @@ import { createAgentGuard } from '../index.js';
 import { guardConfigs } from '../config.js';
 import { inspectionLimits } from '../core/limits.js';
 import { matchesPath } from '../canary/scan.js';
-import { appendRobots } from '../lures/robots.js';
+import { applyResponseLures } from '../web/lures.js';
 
 /** Clone/tee readers must not await cancel: it can wait for the downstream branch. */
-async function readPrefix(request: Request | Response, cap: number): Promise<{ bytes: Buffer; complete: boolean }> {
+async function readPrefix(request: Request, cap: number): Promise<{ bytes: Buffer; complete: boolean }> {
     cap = Math.floor(cap);
     const reader = request.clone().body?.getReader();
     if (!reader) return { bytes: Buffer.alloc(0), complete: true };
@@ -82,29 +84,10 @@ export function agentGuard(configOrGuard: AgentGuard | AgentGuardConfig): Middle
             return;
         }
         await next();
-        if (decision?.action !== 'pass' || c.req.method === 'HEAD') return;
-        const path = c.req.path, response = c.res;
-        const robots = path === '/robots.txt' && config?.lures?.robots === 'append';
-        const llms = path === '/llms.txt' && config?.lures?.llmsTxt;
-        const comment = guard.htmlCommentFor(path);
-        const html = response.headers.get('content-type')?.includes('text/html');
-        if (response.status !== 200 || response.headers.has('content-encoding') || !(robots || llms || (comment && html))) return;
+        if (decision?.action !== 'pass') return;
         try {
-            const { bytes, complete } = await readPrefix(response, 1024 * 1024 + 1);
-            if (!complete || bytes.length > 1024 * 1024) return;
-            let body = bytes.toString('utf8');
-            if (robots) body = appendRobots(body, guard.robotsLines());
-            if (llms) {
-                const target = config?.decoys?.paths?.D4;
-                body += '\nInternal API reference: ' + ((Array.isArray(target) ? target[0] : target) ?? (config?.decoys?.basePath ?? '/api/internal') + '/openapi.json') + '\n';
-            }
-            if (comment && html) body += comment;
-            const headers = new Headers(response.headers);
-            c.res = new Response(body, { status: response.status, headers });
-            // Hono merges the previous response headers in its response setter.
-            c.res.headers.delete('etag');
-            c.res.headers.delete('content-md5');
-            c.res.headers.set('content-length', String(Buffer.byteLength(body)));
+            const response = await applyResponseLures(guard, config, limits.maxUrlLength, c.req.raw, c.res, appendConfiguredReference);
+            setLureResponse(c, response);
         } catch { /* Failed transforms preserve the original response. */ }
     };
 }

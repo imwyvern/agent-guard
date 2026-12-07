@@ -1,6 +1,6 @@
 import type { AgentGuardEvent, CanaryEntry } from '../types.js';
 import { LRU } from '../core/lru.js';
-import type { Registry } from './registry.js';
+import type { Registry } from './registry-core.js';
 
 interface Trace { issuedAt?: number; clients: string[] }
 const ttlMs = 24 * 60 * 60_000;

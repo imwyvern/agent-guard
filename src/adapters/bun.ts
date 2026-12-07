@@ -1,3 +1,4 @@
+import { passedResponse } from '../web/lures.js';
 import type { WebGuard } from '../web/index.js';
 
 export interface BunServer { requestIP?(request: Request): { address: string; family?: string; port?: number } | null | undefined }
@@ -7,6 +8,6 @@ export function bunHandler(guard: WebGuard, next: (request: Request, server?: Bu
             const intercepted = await guard.handle(request, { clientIp: server?.requestIP?.(request)?.address });
             if (intercepted !== null) return intercepted;
         } catch { /* Inspection failures pass through to the host. */ }
-        return next(request, server);
+        return passedResponse(guard, request, await next(request, server));
     };
 }

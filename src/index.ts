@@ -21,3 +21,8 @@ export type { LintSample, LintViolation } from './canary/lint.js';
 export * from './export/siem.js';
 export * from './telemetry/otel.js';
 export * from './alerts/syslog.js';
+export { robotsLines, appendRobots } from './lures/robots.js';
+export { htmlComment } from './lures/html-comment.js';
+export * from './lures/aipref.js';
+export { llmsTxtLine, appendLlmsTxt } from './lures/llms.js';
+export * from './lures/spa.js';

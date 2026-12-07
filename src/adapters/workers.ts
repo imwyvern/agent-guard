@@ -1,3 +1,4 @@
+import { passedResponse } from '../web/lures.js';
 import { createWebGuard } from '../web/index.js';
 import type { WebContext, WebGuard } from '../web/index.js';
 
@@ -9,7 +10,7 @@ export function withAgentGuard<Env, Context extends WebContext, Extra extends ob
             const intercepted = await guard.handle(request, ctx);
             if (intercepted !== null) return intercepted;
         } catch { /* Inspection failures pass through to the host. */ }
-        return handler.fetch(request, env, ctx);
+        return passedResponse(guard, request, await handler.fetch(request, env, ctx));
     } };
 }
 

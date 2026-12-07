@@ -1,5 +1,6 @@
 import type { AgentGuardEvent, AgentGuardMetrics } from '../types.js';
-import type { TrapMetrics } from '../core/trap.js';
+
+export interface TrapMetrics { enabled: boolean; blocked: number; delayed: number; mazeActive?: number; mazeServed?: number; mazeCrawled?: number }
 
 /** Bounded rolling quantiles, with lifetime sum/count. No per-client labels/state. */
 export class SecondsSummary {

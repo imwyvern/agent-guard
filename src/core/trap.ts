@@ -1,9 +1,10 @@
+import type { TrapMetrics } from '../metrics/prometheus-core.js';
+export type { TrapMetrics } from '../metrics/prometheus-core.js';
 import type { AgentGuardConfig, AgentGuardEvent, AGResponse } from '../types.js';
 import { decoyHeaders } from '../decoys/headers.js';
 import { LRU } from './lru.js';
 
 const stateTtlMs = 30 * 60_000;
-export interface TrapMetrics { enabled: boolean; blocked: number; delayed: number; mazeActive?: number; mazeServed?: number; mazeCrawled?: number }
 
 /** Per-guard global budgets; keys are exactly the existing detection client keys.
  * No per-client timers, no network activity, and no automation timing input. */

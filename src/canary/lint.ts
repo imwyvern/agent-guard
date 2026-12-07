@@ -1,3 +1,6 @@
+import { aiprefRobotsLines } from '../lures/aipref.js';
+import { llmsTxtLine } from '../lures/llms.js';
+import { spaBundleComment } from '../lures/spa.js';
 import { lstatSync, readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { envBody } from '../decoys/d1-env.js';
@@ -49,7 +52,10 @@ export function builtinPlacementSamples(seed = 'placement-lint'): LintSample[] {
         ['robots lure', robotsLines(['/.env', '/.env.local', '/.env.production', '/.env.bak', admin, ops, openapi, '/api/internal/auth/login', '/internal/', '/api/internal/']).join('\n')],
         ['HTML comment lure', htmlComment(ops)],
         ['HTML comment fallback', htmlComment('/' + 'x'.repeat(120))],
-        ['llms lure', '\nInternal API reference: ' + openapi + '\n'],
+        ['llms lure', llmsTxtLine(openapi)],
+        ['AIPREF robots', aiprefRobotsLines().join('\n')],
+        ['SPA JS bundle comment', spaBundleComment({ token: tokens[0]! })],
+        ['SPA HTML bundle comment', spaBundleComment({ token: tokens[0]!, format: 'html' })],
     ];
     return [...bodies.map(([name, body]) => ({ name: `builtin: ${name}`, body, capBytes: DECOY_CAP_BYTES })), ...layeredPlacementSamples(seed), ...layeredPlacementSamples(seed, true)];
 }

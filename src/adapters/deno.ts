@@ -1,3 +1,4 @@
+import { passedResponse } from '../web/lures.js';
 import type { WebGuard } from '../web/index.js';
 
 export interface DenoInfo { remoteAddr?: { hostname?: string; port?: number; transport?: string } }
@@ -7,6 +8,6 @@ export function denoHandler(guard: WebGuard, next: (request: Request, info?: Den
             const intercepted = await guard.handle(request, { clientIp: info?.remoteAddr?.hostname });
             if (intercepted !== null) return intercepted;
         } catch { /* Inspection failures pass through to the host. */ }
-        return next(request, info);
+        return passedResponse(guard, request, await next(request, info));
     };
 }

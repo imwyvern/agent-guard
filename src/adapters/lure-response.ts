@@ -1,3 +1,4 @@
+import { appendConfiguredReference, configuredOpenapiPath } from '../lures/llms.js';
 import type { AgentGuard, AgentGuardConfig } from '../types.js';
 import { appendRobots } from '../lures/robots.js';
 
@@ -11,10 +12,7 @@ export function lureResponse(guard: AgentGuard, config: AgentGuardConfig | undef
     if (!robots && !llms && !comment) return;
     let body = Buffer.isBuffer(payload) ? payload.toString('utf8') : payload;
     if (robots) body = appendRobots(body, guard.robotsLines());
-    if (llms) {
-        const target = config?.decoys?.paths?.D4;
-        body += '\nInternal API reference: ' + ((Array.isArray(target) ? target[0] : target) ?? (config?.decoys?.basePath ?? '/api/internal') + '/openapi.json') + '\n';
-    }
+    if (llms) body = appendConfiguredReference(body, configuredOpenapiPath(config));
     if (comment) body += comment;
     return body;
 }

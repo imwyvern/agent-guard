@@ -5,6 +5,7 @@ import ts from 'typescript';
 import { expect, it } from 'vitest';
 
 const shared = [
+    'lures/robots.ts', 'lures/aipref.ts', 'lures/llms.ts', 'lures/spa.ts',
     'scenarios/mcp.ts', 'scenarios/graphql.ts',
     'crypto/types.ts', 'crypto/bytes.ts', 'core/ulid-core.ts', 'core/security-core.ts', 'core/ip-parse.ts',
     'core/client-key-core.ts', 'core/maze-nodes.ts', 'core/incidents-core.ts', 'core/limits.ts', 'core/signals.ts', 'crawler/ua.ts',
@@ -32,6 +33,8 @@ it('keeps shared modules and their complete import graph free of Node globals an
             visit(resolve(dirname(file), specifier.text.replace(/\.js$/, '.ts')));
         };
         const walk = (node: ts.Node): void => {
+            if (ts.isImportDeclaration(node) && node.importClause?.isTypeOnly) dependency(node.moduleSpecifier);
+            if (ts.isExportDeclaration(node) && node.isTypeOnly && node.moduleSpecifier) dependency(node.moduleSpecifier);
             if (ts.isImportDeclaration(node) && !node.importClause?.isTypeOnly) dependency(node.moduleSpecifier);
             if (ts.isExportDeclaration(node) && !node.isTypeOnly && node.moduleSpecifier) dependency(node.moduleSpecifier);
             if (ts.isCallExpression(node) && (node.expression.kind === ts.SyntaxKind.ImportKeyword || (ts.isIdentifier(node.expression) && node.expression.text === 'require'))) {

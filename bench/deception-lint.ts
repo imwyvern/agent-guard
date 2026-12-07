@@ -1,3 +1,4 @@
+import { builtinPlacementSamples, layeredPlacementSamples } from '../src/canary/lint.js';
 import { envBody } from '../src/decoys/d1-env.js';
 import { adminResponse } from '../src/decoys/d2-admin.js';
 import { opsBody } from '../src/decoys/d3-ops-notes.js';
@@ -10,7 +11,6 @@ import { DECOY_CAP_BYTES, lintSample, type LintSample } from '../src/canary/lint
 export { reservedHost, lintSample, DECOY_CAP_BYTES, type LintSample, type LintViolation } from '../src/canary/lint-rules.js';
 import { isMain } from './common.js';
 import { personaSample, PERSONA_CAP_BYTES } from './lib/persona.js';
-import { layeredPlacementSamples } from '../src/canary/lint.js';
 
 export function existingDecoySamples(seed = 'v0.3b-offline', withPersona = false): LintSample[] {
     const sharedPersona = withPersona ? persona(seed) : undefined;
@@ -27,17 +27,18 @@ export function existingDecoySamples(seed = 'v0.3b-offline', withPersona = false
     return bodies.map(([name, body]) => ({ name: `${seed}: ${name}`, body, capBytes: DECOY_CAP_BYTES }));
 }
 
-export function deceptionLint(includeLayers = false) {
+export function deceptionLint(placementsOrLayers: LintSample[] | boolean = [], includeLayers = placementsOrLayers === true) {
     const samples = Array.from({ length: 20 }, (_, i) => {
         const seed = `v0.3b-persona-${i}`;
         return [...existingDecoySamples(seed, true), { name: seed, body: personaSample(seed), capBytes: PERSONA_CAP_BYTES },
             ...(includeLayers ? [...layeredPlacementSamples(seed), ...layeredPlacementSamples(seed, true)] : [])];
     }).flat();
+    if (Array.isArray(placementsOrLayers)) samples.push(...placementsOrLayers);
     const violations = samples.flatMap(lintSample);
     return { status: violations.length ? 'failed' : 'passed', samples: samples.length, violations };
 }
 if (isMain(import.meta.url)) {
-    const result = deceptionLint(true);
+    const result = deceptionLint(builtinPlacementSamples(), true);
     console.log(JSON.stringify(result, null, 2));
     if (result.violations.length) process.exitCode = 1;
 }

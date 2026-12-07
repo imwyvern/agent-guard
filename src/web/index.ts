@@ -1,3 +1,6 @@
+import { robotsLines } from '../lures/robots.js';
+import { htmlComment } from '../lures/html-comment.js';
+import { applyResponseLures } from './lures.js';
 import type { AGDecision, AGRequest, AgentGuardConfig, AgentGuardEvent, Severity, UAClass } from '../types.js';
 import { validateConfig } from '../config.js';
 import { webCrypto } from '../crypto/web.js';
@@ -49,6 +52,9 @@ export interface WebInspectContext {
     graphql?: { fieldName?: string };
 }
 export interface WebGuard {
+    robotsLines(): string[];
+    htmlCommentFor(path: string): string | null;
+    applyLures(request: Request, response: Response): Promise<Response>;
     handle(request: Request, ctx?: WebContext): Promise<Response | null>;
     inspect(request: Request | AGRequest, context?: WebInspectContext): Promise<AGDecision>;
     prometheusText(): string;
@@ -207,7 +213,10 @@ export function createWebGuard(input: WebGuardConfig): WebGuard {
             if (enqueued && ctx?.waitUntil) { const delivery = alerts.flush().catch(() => {}); try { ctx.waitUntil(delivery); } catch { /* Host lifecycle errors cannot affect responses. */ } }
         }
     };
-    return {
+    const guard: WebGuard = {
+        robotsLines: () => robotsLines([...decoys.disallowed(), ...(trap.enabled && maze ? [maze.prefix] : [])]),
+        htmlCommentFor: path => config.lures?.htmlComment && config.lures.htmlComment.paths.includes(path) ? htmlComment(decoys.paths.D3[0]!) : null,
+        applyLures(request, response) { return applyResponseLures(guard, config, limits.maxUrlLength, request, response); },
         inspect: (request, context) => inspect(request, undefined, context),
         async handle(request, ctx) {
             const decision = await inspect(request, ctx);
@@ -220,9 +229,15 @@ export function createWebGuard(input: WebGuardConfig): WebGuard {
         setTrapEnabled: enabled => trap.setEnabled(enabled),
         async close() { closed = true; trap.setEnabled(false); await alerts.close(); },
     };
+    return guard;
 }
 
 export * from '../scenarios/mcp.js';
 export { graphqlDecoys, graphqlForbiddenResponse, inspectGraphqlRequest } from '../scenarios/graphql.js';
 export * from '../export/siem.js';
 export * from '../telemetry/otel.js';
+export { robotsLines, appendRobots } from '../lures/robots.js';
+export { htmlComment } from '../lures/html-comment.js';
+export * from '../lures/aipref.js';
+export { llmsTxtLine, appendLlmsTxt } from '../lures/llms.js';
+export * from '../lures/spa.js';

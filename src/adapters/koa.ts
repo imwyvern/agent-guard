@@ -1,3 +1,4 @@
+import { contentUsageHeader } from '../lures/aipref.js';
 import type { Middleware } from 'koa';
 import type { AgentGuard, AgentGuardConfig } from '../types.js';
 import { createAgentGuard } from '../index.js';
@@ -15,7 +16,11 @@ export function agentGuard(configOrGuard: AgentGuardConfig | AgentGuard): Middle
             const body = (ctx.request as typeof ctx.request & { body?: unknown }).body;
             if (body !== undefined) request.body = body;
             const decision = await guard.inspect(request);
-            if (decision.action === 'pass') passedPath = request.path;
+            if (decision.action === 'pass') {
+                passedPath = request.path;
+                if (config?.lures?.contentUsage && !ctx.res.hasHeader('Content-Usage'))
+                    ctx.set('Content-Usage', contentUsageHeader(config.lures.contentUsage));
+            }
             else if (!decision.events.some(event => event.event === 'crawler_bypass')) {
                 ctx.body = decision.response.body;
                 ctx.set(decision.response.headers);
