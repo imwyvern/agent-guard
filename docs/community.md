@@ -6,6 +6,10 @@ This page describes how to contribute. Also read [CONTRIBUTING.md](../CONTRIBUTI
 
 ## Contribution paths
 
+### Isolated decoy host contributions (v0.7a, unreleased)
+
+Changes to the standalone Node listener should exercise DH-1 through DH-4. Use injected selfcheck dependencies for isolation failures and loopback receivers for replay and signed alert tests. Preserve the single inspection per request, passive route check, D2/D5 refusal behavior, bounded sockets and Node-only entry points. The local templates belong in `deploy/decoy-host/`. [Contract](codex-contract-v0.7a.md) · [Operator guide](decoy-host.md)
+
 ### Runtime adapter (~50 lines)
 
 The core interface is `AgentGuard.inspect(req): Promise<AGDecision>` in [`src/types.ts`](../src/types.ts). Existing adapters live in [`src/adapters/`](../src/adapters/):

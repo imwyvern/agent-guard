@@ -1,12 +1,13 @@
 # 零代码入口：面向防护者与运维者
 
-> 状态更新于 2026-11-30（HKT）。v0.5b E-1 至 E-4 与 v0.5c E-5 Workers 本地源码模板均已进入 **unreleased** 源码树。Helm 仍 planned。macOS Docker 29.5.2 的 Compose 宿主机端口发布问题见下文 DI-8f。零运行时依赖，Node ≥20。
+> 状态更新于 2026-12-09（HKT）。v0.7a 已加入独立诱饵主机程序与隔离源码模板。v0.5b E-1 至 E-4 与 v0.5c E-5 Workers 本地源码模板均已进入 **unreleased** 源码树。Helm 仍 planned。macOS Docker 29.5.2 的 Compose 宿主机端口发布问题见下文 DI-8f。零运行时依赖，Node ≥20。
 > 从源码构建后使用 `node dist/cli/main.js`（或 `npx tsx src/cli/main.ts`）。只有 npm 发布后才可使用 `npx @imwyvern/agent-guard`；发布仍需 Dan 单独批准，当前没有 npm 发布或 tag。
 
 ## 1. 入口与状态
 
 | 入口 | 状态 | 用途与边界 |
 | --- | --- | --- |
+| **v0.7a decoy-host** | 已实现 / unreleased，本地模板 | 独立 Node 进程，零上游。启动前执行零发包自检。运营者负责 TLS 网关与部署。[隔离模板](../deploy/decoy-host/README.md) |
 | **E-1 proxy 反向代理 / 边车** | 已实现 / unreleased | 单一固定 HTTP(S) 上游；检测异常 fail-open；默认只监听回环；detect / alert-only |
 | **E-2 Docker 镜像及配置片段** | 已实现 / unreleased，本地模板 | 非 root、只读、声明宿主机回环映射、本地 SBOM。参见下文 DI-8f。[Docker / Compose 与网关](../deploy/README.md) |
 | **E-3 init 接入向导** | 已实现 / unreleased | 检测 Express/Fastify/Koa/Hono/Next；无匹配时使用 Node HTTP；默认只打印补丁 |
@@ -131,3 +132,8 @@ node dist/cli/main.js watch --log ./access.jsonl --format json --config ./agent-
 本地秘密值仅放在被忽略的 `.dev.vars`；运营者管理的环境通过 `wrangler secret put AG_CANARY_SECRET` / `wrangler secret put AG_PROJECT_SEED` 注入，不在 `[vars]` 写秘密值。Wrangler 不是仓库依赖。模板只随 git 提供，npm `files` 不变；没有已部署 Worker、npm 包发布或模板产物发布。Helm 仍 planned。
 
 WT-1～WT-5 证据为 [模板验收测试](../test/unit/workers-template.test.ts)（配置、空绑定、类型检查、本地 miniflare 冒烟及 pack 边界）；此处描述代码与测试，不声称替运营者部署。Web Bot Auth 的 opt-in 配置需要另用 `createWebGuard`，模板没有自动启用；见 [配置](edge.md#web-bot-auth-configuration)。
+
+
+## 隔离诱饵主机入口（v0.7a）
+
+`agent-guard decoy-host selfcheck --json` 可独立运行。服务启动时同样检查运行用户、内核路由与指定的可写路径。默认绑定 `127.0.0.1:8443`，仅显式配置告警适配器才会向接收端投递。单服务 Compose 模板启用内部网络、只读根目录与资源上限。业务机只需生成 seed 文件并安全转移 registry，两个主机共享专用种子与 canary 密钥。 [配置与签名回调](decoy-host.md) · [本地模板](../deploy/decoy-host/README.md)

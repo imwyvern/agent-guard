@@ -34,7 +34,7 @@ An AI-agent honeypot middleware for Node and the edge.
 - **호스트 honeyfile(v0.5a)** — **구현 완료, 미릴리스**: 비활성 `seed` 파일과 선택적 Linux 접근 로그 `watch`. 호스트 범위는 운영자의 로그 소스에 달려 있습니다.
 - **가짜 성공 환경** — #9의 RFC와 서면 안전성 평가 초안이 마련되었습니다. 런타임 구현에는 유지보수자의 승인과 실제 agent 기준 측정이 필요합니다. [RFC 초안](../rfc-fake-success.md)을 참고하세요.
 - **대응 시간 창(v0.5a)** — **구현 완료, 미릴리스**: 타임라인, dwell 지표, incident CLI, 크기가 제한된 파일 로그, 선택적 리마인더와 운영자 스크립트용 Node 훅.
-- **격리된 디코이 호스트** — **계획 중, 미구현**: 별도 디코이 환경. 범위는 프로그램/템플릿뿐이며 배포는 운영자가 합니다.
+- **격리된 디코이 호스트 (v0.7a)** — **구현됨, 미릴리스**. 프로그램과 로컬 격리 템플릿을 제공하며 배포는 운영자가 담당합니다. D2/D5는 계속 인증을 거부합니다.
 - **실제 agent 토큰 비용 평가** — v0.5d 루프백 평가 도구로 로컬 스텁 자체 점검을 실행할 수 있습니다. 실제 LLM 평가(#11)는 예산 승인 대기 중이며 아직 실행되지 않았습니다. 토큰 소모는 입증되지 않았습니다. [보고서 템플릿](../bench-agents-template.md)을 참고하세요.
 - **Edge 어댑터(v0.4b)** — **구현 완료(미릴리스)**: Web 표준 코어, Cloudflare Workers, Next.js middleware / Vercel Edge, Deno, Bun, Hono-web.
 
@@ -81,6 +81,10 @@ Docker / Compose와 nginx / Caddy / Traefik 설정 예제를 **로컬 소스 템
 `deception.layers: true`는 D3에서 L2 / L3로 이어지는 단서와 독립 canary를 추가합니다. 계층은 관측용이며 게이트가 아닙니다. 이전 방문이나 세션 없이 L3에 직접 접근해도 알립니다. 관련 `decoy_hit` / `canary_replay`에는 해당 옵션이 켜져 있을 때만 선택 필드 `persona.id` / `deception.layer`가 추가됩니다. 둘 다 꺼져 있으면 기본 판단, 디코이 경로와 디코이 / seed 응답 바이트는 v0.5e와 동일하며 기본 모드는 `mode: 'detect'`입니다. 이 옵션은 trap이나 미로를 자동으로 켜지 않으며 verified crawler와 allowlist는 계속 bypass합니다. [계층 경로, 이벤트 필드와 충돌 규칙](../layered-leaks.md)을 참고하세요.
 
 가짜 성공(#9)은 여전히 **계획 중, 미구현**이며 서면 안전성 평가와 별도 승인이 필요합니다. D2/D5는 계속 거부하며 cookie나 세션을 발급하지 않습니다. 실제 agent 평가(#11)는 **미실행, 예산 미정**입니다. 페르소나나 계층이 AI를 속이거나 공격자의 token을 소모했다는 증거는 없습니다.
+
+## 격리된 디코이 호스트 (v0.7a)
+
+`agent-guard decoy-host`는 별도의 Node 프로세스에서 HTTP, MCP, GraphQL 디코이를 제공합니다. 대상 네트워크 네임스페이스에서 `decoy-host selfcheck`를 실행하면 패킷을 보내지 않고 실행 사용자, 외부 경로 및 쓰기 가능한 경로를 확인할 수 있습니다. seed 자격 증명이 재사용되면 경보에 원본 파일이 기록됩니다. [운영 가이드](../decoy-host.md) · [`deploy/decoy-host/`](../../deploy/decoy-host/README.md)
 
 ## Web Bot Auth (v0.5c, unreleased)
 
@@ -525,7 +529,7 @@ v0.4a는 다음 연동과 제어를 **명시적 옵트인, 기본 꺼짐**으로
 
 - [포지셔닝](../positioning.md) — 취지, 범위 경계, 정직한 주장 표(주장 / 상태 / 근거).
 - [커뮤니티](../community.md) — 어댑터, 탐지 시그니처, 번역, RFC 기여 방법.
-- [로드맵](../roadmap.md) — v0.6a 페르소나 / 공유 상태 / 계층까지 구현됨, 미릴리스(opt-in, 기본 비활성화). 가짜 성공과 v0.7은 계속 계획 중입니다.
+- [로드맵](../roadmap.md) — v0.7a 격리 호스트는 구현되었으며 아직 릴리스되지 않았습니다. 가짜 성공은 계속 계획 중입니다.
 - [Seed와 watch](../seed.md) — 비활성 honeyfile, 권한, 검증, 운영자가 제공하는 Linux 접근 로그.
 - [인시던트 대응](../incident-response.md) — 타임라인, 크기가 제한된 로그, 지표, 확인, 선택적 리마인더와 [로그 전용 훅](../examples/hooks/README.md).
 - [Edge 운영 가이드](../edge.md) — 런타임 연결, StateStore 예제, 기능 축소와 문제 해결.

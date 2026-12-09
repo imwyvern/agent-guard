@@ -1,6 +1,6 @@
 # 下一阶段实施规划：服务器层预警与拖延（v0.4b → v0.7）
 
-> 状态更新于 2026-12-07（HKT）。v0.4b 至 v0.5f 已交付到 unreleased 源码树；v0.6a persona、共享状态与分层泄露已实现 / unreleased，opt-in、默认关闭。v0.5d 增加 macOS 路径兼容、迷宫计数及 #11 本地框架。真实 LLM 评测尚未运行，预算待批。Helm 与 v0.7 仍在规划中；假成功（Issue #9）已有 RFC 与书面安全评估草案，运行时实现仍待单独批准。[评测报告模板](bench-agents-template.md) · [#9 RFC](rfc-fake-success.md)。
+> 状态更新于 2026-12-09（HKT）。v0.4b 至 v0.5f 已交付到 unreleased 源码树；v0.6a persona、共享状态与分层泄露已实现 / unreleased，opt-in、默认关闭。v0.5d 增加 macOS 路径兼容、迷宫计数及 #11 本地框架。真实 LLM 评测尚未运行，预算待批。v0.7a 隔离诱饵主机已实现 / unreleased，Helm 仍在规划中；假成功（Issue #9）已有 RFC 与书面安全评估草案，运行时实现仍待单独批准。[评测报告模板](bench-agents-template.md) · [#9 RFC](rfc-fake-success.md)。
 > 起点：Dan 的定位——「放假配置和假密钥，攻击者的 AI 一碰就告警，再拖慢它，给运维留出处置时间」。本文保留版本计划，并以 [seed.md](seed.md)、[incident-response.md](incident-response.md) 与 [positioning.md](positioning.md) 标注当前已实现范围。
 > 范围约束不变：canary 永远 inert、不用任何真实厂商凭据格式、不做生产环境 reverse prompt injection、不做对第三方的外联探测、默认 detect-only、trap 与 deception 全部 opt-in。agent-guard 只提供程序和部署模板，**不替任何人部署**。
 
@@ -17,7 +17,7 @@
 | v0.5f（已实现，unreleased） | RFC 5424 与 SPA / 文档站场景 | Node/Web 导出，Node TLS、TCP、UDP 告警。可选 AIPREF 偏好、Edge 响应变换、构建期惰性注释。[SPA](scenarios/spa-auth.md) · [Docs](scenarios/docs-site.md) | v0.5e 事件清洗与现有诱饵、爬虫豁免 |
 | v0.6a（已实现 / unreleased，opt-in、默认关闭） | 人设与观测层 | ⑤ 统一人设 + 共享状态 + 分层泄露；不含假成功 | v0.5e / Web core；效果评测未运行，不宣传骗过 AI 或 token 消耗 |
 | v0.6 后续（规划，未交付） | 假成功（Issue #9） | 合成只读视图，拟 opt-in、默认关闭；D2/D5 当前仍拒绝；#9 RFC 与书面安全评估已起草 | 书面安全评估、单独批准与真实 agent 评测 |
-| v0.7（规划，未交付） | 独立蜜罐机 | ⑥ `decoy-host` 独立进程 / 容器，与真实业务隔离 | v0.5 假文件、v0.6a 人设 |
+| v0.7a（已实现 / unreleased） | 独立蜜罐机 | ⑥ `decoy-host` 独立进程 / 容器，与真实业务隔离 | v0.5 假文件、v0.6a 人设 |
 
 顺序理由：评测框架必须先于任何"消耗 token""骗过 AI"的宣传；假成功风险最高，放在评测之后；独立蜜罐机需要前面的人设和假文件指向它，才能形成「真服务器上的假凭据 → 蜜罐机上的假环境」闭环。
 
@@ -37,7 +37,7 @@
 - `seed` 生成的内容全部来自 `projectSeed` 的确定性合成，**不使用任何云厂商或第三方的真实前缀与校验位**，主机名只用 `.invalid`、`.example` 或运营者自托管的 callback 域名。
 
 **两层检测（诚实说明能力边界）**
-1. **使用型（高置信，首选）**：seed 凭据在使用匹配 registry 的 HTTP guard 上重放时产生 `canary_replay` 与文件 placement。可将 endpoint 文本指向运营者自托管 URL，但普通 endpoint 请求不会自动触发 callback 告警；v0.4a `callbackHandler` 需要其自身签名 URL。独立蜜罐机仍规划中。guard 不出站探测。
+1. **使用型（高置信，首选）**：seed 凭据在使用匹配 registry 的 HTTP guard 上重放时产生 `canary_replay` 与文件 placement。可将 endpoint 文本指向运营者自托管 URL，但普通 endpoint 请求不会自动触发 callback 告警；v0.4a `callbackHandler` 需要其自身签名 URL。隔离主机可加载同一 registry，记录来源文件与 persona。guard 不出站探测。
 2. **读取型（中置信，可选，仅 Linux）**：Node 的 `fs.watch` 看不到"读"事件，`atime` 在 `noatime` 下不可靠，所以 guard 本身不假装能检测读取。提供 `agent-guard watch --auditd <log>` 与 `--inotify-log <log>` 两种**只读日志适配器**：运营者自行配置 auditd 规则或 `inotifywait -e access`，guard 解析其日志并关联到 canary placement。文档给出规则模板，并说明需要 root 配置、guard 本身不需要。
 
 **验收（HF）**
@@ -118,17 +118,18 @@ Issue #11 的本地框架已就绪。真实 LLM 评测尚未运行，预算待�
 
 **未来验收**：DC-2 假成功响应无 Set-Cookie、无真实操作副作用；DC-3 预算耗尽后回到普通拒绝。这两项不属于 v0.6a 已实现能力。
 
-## 6. 独立蜜罐机（v0.7，`agent-guard decoy-host`）
+## 6. 独立蜜罐机（v0.7a，已实现 / unreleased，`agent-guard decoy-host`）
 
-**目标**：把假环境放到与真实业务隔离的另一个进程或容器里，真实服务器上的假凭据指向它，形成闭环：攻击者读到假凭据 → 去蜜罐机"登录" → 蜜罐机展示仿真环境并记录全部行动 → 运维收到高置信告警。
+业务主机上的 `seed --persona` 文件可指向隔离主机的入口。在隔离主机加载相同的 registry、环境、项目种子与 canary 密钥，回放即可生成带来源文件 placement 的告警。签名 callback 另行记录。两个主机通过 placement 对照事件，各自维护本地时间线。[配置实例](decoy-host.md)
 
-**做什么**
-- 独立运行模式：`agent-guard decoy-host --persona <seed> --listen 127.0.0.1:8443`，只提供 HTTP / MCP / GraphQL 诱饵与 v0.6 的仿真环境；可选最小 TCP banner 监听（只记录连接和首包，不实现真实协议、不放行任何登录）。
-- **隔离要求写成部署模板并附自检**：Docker Compose 的内部网络（无出站）、非 root、只读根文件系统、无挂载业务数据、无真实密钥；`decoy-host selfcheck` 检查出站连通性、运行用户、可写路径，不通过则拒绝启动。
-- 蜜罐机不转发流量到真实后端；告警走 v0.4a 适配器与 v0.5 incident 时间线。
-- 我们只提供程序、模板和文档；是否部署、部署到哪台机器由 Dan 或各运维者自行决定，**我们不替任何人部署**。
+| 验收 | 已实现的行为 |
+| --- | --- |
+| DH-1 | 启动前检查真实与有效 UID、出站路由和可写路径。路由表与 UDP 内核查询不发送报文。 |
+| DH-2 | 独立进程提供 HTTP / MCP / GraphQL 诱饵，可选固定 TCP banner。D2/D5 维持拒绝，无会话。 |
+| DH-3 | 读取日志、seed 凭据回放、共享 persona、签名 webhook 与 callback 已有本地回环集成测试。 |
+| DH-4 | HTTP 默认最多 128 条连接，每请求 16 KiB。TCP 默认最多 64 条连接，每连接首包最多 256 字节，2 秒后关闭。 |
 
-**验收（DH）**：DH-1 自检在有出站、root、可写业务目录时拒绝启动；DH-2 无论请求什么都不产生到外部的连接；DH-3 seed 文件里的 callback 指向蜜罐机时，一次完整链路（读文件 → 回放 → 告警）端到端通过；DH-4 资源上限（连接数、内存、会话数）有测试。
+程序与隔离模板由运营者自行部署。假成功 #9 和真实 LLM 评测 #11 仍待批准。
 
 ---
 
@@ -152,4 +153,4 @@ Web 标准核心（`Request`→decision，WebCrypto）+ Cloudflare Workers、Nex
 1. 评测使用的模型和费用上限。
 2. 假凭据真实度与"不使用真实厂商前缀"之间的取舍：默认保持严格不用；是否允许运营者自行配置自家的前缀格式（仅用于自家系统）。
 3. v0.6 假成功仍需安全评估与单独批准；v0.5a Node 本地 hooks 已实现，opt-in/默认关闭，示例仅记录日志。
-4. v0.7 仍规划为程序/隔离模板，不替运营者部署；不是已交付能力。
+4. v0.7a 已实现程序与本地隔离模板，尚未发布，部署由运营者负责。

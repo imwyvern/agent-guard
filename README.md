@@ -32,7 +32,7 @@ The shipped items below are in the unreleased tree; the remaining items are plan
 - **Host honeyfiles (v0.5a)** — **shipped, unreleased**: inert `seed` files plus optional Linux access-log parsing with `watch`; host coverage depends on the operator's log source.
 - **Fake-success environment** — the RFC and written safety assessment are drafted for #9. Runtime work awaits maintainer approval and the real-agent baseline. [Draft RFC](docs/rfc-fake-success.md).
 - **Response time window (v0.5a)** — **shipped, unreleased**: timeline, dwell metrics, incident CLI, bounded file log, optional reminders and Node hooks to operator scripts.
-- **Isolated decoy host** — **planned, not shipped**: a separate decoy environment; the scope is programs/templates only, with deployment left to operators.
+- **Isolated decoy host (v0.7a)** — **implemented, unreleased**. The program and local isolation templates are available for operator deployment. D2/D5 retain their refusal responses.
 - **Real-agent token-cost evaluation** — the v0.5d loopback harness is ready for local stub self-checks. Real LLM evaluation (#11) is pending budget approval. Token drain remains unproven. [Report template](docs/bench-agents-template.md).
 - **Edge adapters (v0.4b)** — **shipped (unreleased)**: Web-standard core, Cloudflare Workers, Next.js middleware / Vercel Edge, Deno, Bun, and Hono-web.
 
@@ -79,6 +79,10 @@ Persona, shared state and layered leaks are **implemented, unreleased**, **opt-i
 `deception.layers: true` adds hints from D3 to L2 / L3 with independent canaries. Layers are observational, not a gate: a direct L3 visit also alerts, without prior visits or a session. Related `decoy_hit` / `canary_replay` events add optional `persona.id` / `deception.layer` only when the corresponding option is enabled. With both options off, default decisions, decoy paths and decoy / seed response bytes remain identical to v0.5e; default mode remains `mode: 'detect'`. Enabling them does not enable trap or maze; verified crawlers and allowlists still bypass. See [layer paths, event fields and collision rules](docs/layered-leaks.md).
 
 Fake success (#9) remains **planned, not shipped** and requires a written safety assessment and separate approval; D2/D5 still reject without cookies or sessions. Real-agent evaluation (#11) has **not yet run; budget pending**. There is no evidence that persona or layers have fooled AI or consumed attacker tokens.
+
+## Isolated decoy host (v0.7a)
+
+`agent-guard decoy-host` serves inert HTTP, MCP and GraphQL endpoints in a separate Node process. Run `decoy-host selfcheck` in its network namespace to check the UID, outbound routes and writable paths without sending a packet. Seeded credentials replayed here retain their file placement. [Operator guide](docs/decoy-host.md) · [`deploy/decoy-host/`](deploy/decoy-host/README.md)
 
 ## Web Bot Auth (v0.5c, unreleased)
 
@@ -523,7 +527,7 @@ The **experimental maze** needs the operator's own real-agent measurement before
 
 - [Positioning](docs/positioning.md) — the pitch, scope boundaries, and an honest claims table (claim / status / evidence).
 - [Community](docs/community.md) — how to contribute adapters, signatures, translations, and RFCs.
-- [Roadmap](docs/roadmap.md) — implemented, unreleased work through v0.6a persona / shared state / layers (opt-in, default off); fake success and v0.7 remain planned.
+- [Roadmap](docs/roadmap.md) — v0.7a adds the isolated host. Fake success remains planned.
 - [Seed and watch](docs/seed.md) — inert honeyfiles, permissions, verification and operator-supplied Linux access logs.
 - [Incident response](docs/incident-response.md) — timeline, bounded logs, metrics, acknowledgments, optional reminders and [log-only hooks](docs/examples/hooks/README.md).
 - [Edge operator guide](docs/edge.md) — runtime setup, StateStore examples, degradation, and troubleshooting.

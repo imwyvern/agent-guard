@@ -34,7 +34,7 @@ An AI-agent honeypot middleware for Node and the edge.
 - **主机 honeyfiles（v0.5a）** — **已交付、尚未发布**：惰性 `seed` 文件与可选 Linux 访问日志 `watch`；主机覆盖依赖运营者日志来源。
 - **假成功仿真环境** — #9 的 RFC 与书面安全评估已起草。运行时实现仍需维护者批准与真实 agent 基线。见 [RFC 草案](../rfc-fake-success.md)。
 - **响应时间窗口（v0.5a）** — **已交付、尚未发布**：时间线、dwell 指标、incident CLI、有界文件日志、可选提醒与连接运营者脚本的 Node hooks。
-- **隔离诱饵主机** — **规划中、未交付**：独立诱饵环境；范围仅为程序/模板，部署由运营者负责。
+- **隔离诱饵主机 (v0.7a)** — **已实现，尚未发布**. 提供程序与本地隔离模板，由运营者部署。D2/D5 继续拒绝登录。
 - **真实 agent 的 token 成本评估** — v0.5d 回环评测框架已就绪，可在本地运行 stub 自检。真实 LLM 评测（#11）尚未运行，预算待批。消耗 token 仍未得到验证。见[报告模板](../bench-agents-template.md)。
 - **Edge 适配器（v0.4b）** — **已交付（尚未发布）**：Web-standard core、Cloudflare Workers、Next.js middleware / Vercel Edge、Deno、Bun 和 Hono-web。
 
@@ -81,6 +81,10 @@ Docker / Compose 与 nginx / Caddy / Traefik 片段已作为**本地源码模板
 `deception.layers: true` 为 D3 追加指向 L2 / L3 的线索及独立 canary。分层仅供观测，不是闸门；无须先访问上一层或建立会话，直接访问 L3 也告警。相关 `decoy_hit` / `canary_replay` 仅在对应选项开启时追加可选 `persona.id` / `deception.layer`。两项关闭时，默认决策、诱饵路径及诱饵 / seed 响应字节与 v0.5e 一致；默认仍为 `mode: 'detect'`。开启它们不自动启用 trap 或迷宫，verified crawler 与 allowlist 仍 bypass。见 [分层路径、事件字段与冲突规则](../layered-leaks.md)。
 
 假成功（#9）仍**规划中、未交付**，须书面安全评估与单独批准；D2/D5 继续拒绝，不设 cookie、不签发会话。真实 agent 评测（#11）**尚未运行、预算待定**；没有证据表明人设或分层已骗过 AI 或消耗攻击者 token。
+
+## 隔离诱饵主机 (v0.7a)
+
+`agent-guard decoy-host` 在独立的 Node 进程中提供 HTTP、MCP 和 GraphQL 诱饵。在目标网络命名空间运行 `decoy-host selfcheck`，可在零发包的情况下检查用户身份、出站路由和可写路径。回放 seed 凭据时，告警会标明来源文件。 [操作指南](../decoy-host.md) · [`deploy/decoy-host/`](../../deploy/decoy-host/README.md)
 
 ## Web Bot Auth (v0.5c, unreleased)
 
@@ -525,7 +529,7 @@ v0.4a 已实现以下**显式 opt-in、默认关闭**的集成与控制；默认
 
 - [定位说明](../positioning.md) — 项目叙事、范围边界，以及诚实声明表（声明 / 状态 / 证据）。
 - [社区参与](../community.md) — 如何贡献适配器、检测特征、译本和 RFC。
-- [路线图](../roadmap.md) — 已实现、尚未发布的能力已包括 v0.6a 人设 / 共享状态 / 分层（opt-in、默认关闭）；假成功与 v0.7 仍规划中。
+- [路线图](../roadmap.md) — v0.7a 已实现隔离诱饵主机，尚未发布。假成功仍在规划中。
 - [Seed 与 watch](../seed.md) — 惰性 honeyfiles、权限、验证与运营者提供的 Linux 访问日志。
 - [Incident response](../incident-response.md) — 时间线、有界日志、指标、确认、可选提醒与[仅记录日志的 hooks](../examples/hooks/README.md)。
 - [Edge 运营指南](../edge.md) — 运行时接入、StateStore 示例、降级与故障排查。

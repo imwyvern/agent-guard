@@ -34,7 +34,7 @@ Los elementos implementados están en el árbol sin publicar; los restantes sigu
 - **Honeyfiles de host (v0.5a)** — **implementados, sin publicar**: archivos inertes con `seed` y análisis opcional de registros de acceso Linux con `watch`; la cobertura del host depende de la fuente del operador.
 - **Entorno de éxito falso** — ya se redactaron el RFC y la evaluación de seguridad de #9. La implementación requiere la aprobación del mantenedor y una medición de referencia con agentes reales. Véase el [borrador del RFC](../rfc-fake-success.md).
 - **Ventana de respuesta (v0.5a)** — **implementada, sin publicar**: línea de tiempo, métricas dwell, CLI de incidentes, registro acotado, recordatorios opcionales y hooks de Node para scripts del operador.
-- **Host señuelo aislado** — **planificado, no implementado**: un entorno separado; el alcance son programas/plantillas y el despliegue corresponde al operador.
+- **Host señuelo aislado (v0.7a)** — **implementado, sin publicar**. El operador despliega el programa con las plantillas locales de aislamiento. D2/D5 siguen rechazando la autenticación.
 - **Evaluación del coste en tokens con agentes reales** — el entorno de loopback de v0.5d permite ejecutar comprobaciones locales con un agente simulado. La evaluación con LLM reales (#11) está pendiente de presupuesto y todavía no se ha ejecutado. El consumo de tokens sigue sin demostrarse. Véase la [plantilla de informe](../bench-agents-template.md).
 - **Adaptadores Edge (v0.4b)** — **implementados (sin publicar)**: núcleo de estándares web, Cloudflare Workers, Next.js middleware / Vercel Edge, Deno, Bun y Hono-web.
 
@@ -81,6 +81,10 @@ La persona, el estado compartido y las filtraciones por capas están **implement
 `deception.layers: true` añade pistas desde D3 hacia L2 / L3 con canarios independientes. Las capas son de observación, no una barrera: una visita directa a L3 también alerta, sin visitas previas ni sesión. Los eventos relacionados `decoy_hit` / `canary_replay` añaden los campos opcionales `persona.id` / `deception.layer` solo cuando está habilitada la opción correspondiente. Con ambas opciones desactivadas, las decisiones predeterminadas, las rutas señuelo y los bytes de respuesta de señuelos / seed son idénticos a v0.5e; el modo predeterminado sigue siendo `mode: 'detect'`. Activarlas no habilita trap ni el laberinto; los rastreadores verificados y las listas de permitidos mantienen el bypass. Véase [rutas, campos de eventos y reglas de colisión](../layered-leaks.md).
 
 El éxito falso (#9) sigue **planificado, no implementado** y requiere una evaluación de seguridad por escrito y aprobación separada; D2/D5 siguen rechazando sin cookies ni sesiones. La evaluación con agentes reales (#11) **no se ha ejecutado; presupuesto pendiente**. No hay evidencia de que la persona o las capas hayan engañado a la IA o consumido tokens del atacante.
+
+## Host señuelo aislado (v0.7a)
+
+`agent-guard decoy-host` sirve señuelos HTTP, MCP y GraphQL en un proceso Node independiente. En su espacio de nombres de red, `decoy-host selfcheck` comprueba el usuario, las rutas de salida y las rutas con permiso de escritura sin enviar paquetes. Cuando se reutiliza una credencial de seed, la alerta identifica el archivo de origen. [Guía de operación](../decoy-host.md) · [`deploy/decoy-host/`](../../deploy/decoy-host/README.md)
 
 ## Web Bot Auth (v0.5c, unreleased)
 
@@ -525,7 +529,7 @@ El **laberinto experimental** requiere mediciones del operador con agentes reale
 
 - [Posicionamiento](../positioning.md) — el propósito, los límites de alcance y una tabla de afirmaciones honestas (afirmación / estado / evidencia).
 - [Comunidad](../community.md) — cómo contribuir adaptadores, firmas de detección, traducciones y RFC.
-- [Hoja de ruta](../roadmap.md) — implementado, sin publicar, hasta persona / estado compartido / capas de v0.6a (opt-in, desactivados por defecto); el éxito falso y v0.7 siguen planificados.
+- [Hoja de ruta](../roadmap.md) — El host aislado está implementado en v0.7a, sin publicar. El éxito falso sigue planificado.
 - [Seed y watch](../seed.md) — honeyfiles inertes, permisos, verificación y registros de acceso Linux aportados por el operador.
 - [Respuesta a incidentes](../incident-response.md) — línea de tiempo, registros acotados, métricas, confirmaciones, recordatorios opcionales y [hooks que solo registran](../examples/hooks/README.md).
 - [Guía de operación Edge](../edge.md) — integración de runtimes, ejemplos de StateStore, degradación y resolución de problemas.

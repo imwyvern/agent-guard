@@ -34,7 +34,7 @@ An AI-agent honeypot middleware for Node and the edge.
 - **主機 honeyfiles（v0.5a）** — **已交付、尚未發佈**：惰性 `seed` 檔案與可選 Linux 存取日誌 `watch`；主機涵蓋範圍取決於營運者的日誌來源。
 - **假成功模擬環境** — #9 的 RFC 與書面安全評估已起草。執行階段實作仍需維護者核准與真實 agent 基準。見 [RFC 草案](../rfc-fake-success.md)。
 - **回應時間窗口（v0.5a）** — **已交付、尚未發佈**：時間線、dwell 指標、incident CLI、有界檔案日誌、可選提醒與連接營運者指令碼的 Node hooks。
-- **隔離誘餌主機** — **規劃中、未交付**：獨立誘餌環境；範圍僅為程式/範本，部署由營運者負責。
+- **隔離誘餌主機 (v0.7a)** — **已實作，尚未發布**. 提供程式與本機隔離範本，由營運者部署。D2/D5 繼續拒絕登入。
 - **真實 agent 的 token 成本評估** — v0.5d 回環評測框架已就緒，可在本機執行 stub 自我檢查。真實 LLM 評測（#11）尚未執行，預算待核准。消耗 token 仍未得到驗證。見[報告範本](../bench-agents-template.md)。
 - **Edge 轉接器（v0.4b）** — **已交付（尚未發佈）**：Web-standard core、Cloudflare Workers、Next.js middleware / Vercel Edge、Deno、Bun 和 Hono-web。
 
@@ -81,6 +81,10 @@ Docker / Compose 與 nginx / Caddy / Traefik 片段已作為**本機原始碼範
 `deception.layers: true` 為 D3 新增指向 L2 / L3 的線索及獨立 canary。分層僅供觀測，不是閘門；無須先造訪上一層或建立工作階段，直接造訪 L3 也會告警。相關 `decoy_hit` / `canary_replay` 僅在對應選項開啟時新增可選 `persona.id` / `deception.layer`。兩項關閉時，預設決策、誘餌路徑及誘餌 / seed 回應位元組與 v0.5e 一致；預設仍為 `mode: 'detect'`。開啟它們不會自動啟用 trap 或迷宮，verified crawler 與 allowlist 仍 bypass。見 [分層路徑、事件欄位與衝突規則](../layered-leaks.md)。
 
 假成功（#9）仍**規劃中、未交付**，須書面安全評估與單獨核准；D2/D5 繼續拒絕，不設 cookie、不簽發工作階段。真實 agent 評測（#11）**尚未執行、預算待定**；沒有證據顯示人設或分層已騙過 AI 或消耗攻擊者 token。
+
+## 隔離誘餌主機 (v0.7a)
+
+`agent-guard decoy-host` 在獨立的 Node 程序中提供 HTTP、MCP 和 GraphQL 誘餌。在目標網路命名空間執行 `decoy-host selfcheck`，即可在不傳送封包的情況下檢查使用者身分、對外路由和可寫入路徑。重播 seed 憑證時，警示會標示來源檔案。 [操作指南](../decoy-host.md) · [`deploy/decoy-host/`](../../deploy/decoy-host/README.md)
 
 ## Web Bot Auth (v0.5c, unreleased)
 
@@ -525,7 +529,7 @@ v0.4a 已實作以下**明確 opt-in、預設關閉**的整合與控制；預設
 
 - [定位說明](../positioning.md) — 專案敘事、範圍界線，以及誠實聲明表（聲明 / 狀態 / 證據）。
 - [社群參與](../community.md) — 如何貢獻轉接器、偵測特徵、譯本和 RFC。
-- [路線圖](../roadmap.md) — 已實作、尚未發佈的能力已包括 v0.6a 人設 / 共享狀態 / 分層（opt-in、預設關閉）；假成功與 v0.7 仍規劃中。
+- [路線圖](../roadmap.md) — v0.7a 已實作隔離誘餌主機，尚未發布。假成功仍在規劃中。
 - [Seed 與 watch](../seed.md) — 惰性 honeyfiles、權限、驗證與營運者提供的 Linux 存取日誌。
 - [Incident response](../incident-response.md) — 時間線、有界日誌、指標、確認、可選提醒與[僅記錄日誌的 hooks](../examples/hooks/README.md)。
 - [Edge 營運指南](../edge.md) — 執行環境接入、StateStore 範例、降級與疑難排解。

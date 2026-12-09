@@ -60,7 +60,7 @@ Parts of that pitch are the direction of travel, not present-tense capability. T
 | Workers local source template | **Implemented, unreleased v0.5c; source in git only** | [Template guide](../deploy/workers/README.md), [WT tests](../test/unit/workers-template.test.ts): detect-only, lazy per-isolate guard, secrets via wrangler secret put, no default store/alert destination, no deployed Worker or published artifact; excluded from npm |
 | Web Bot Auth verifier and Node/Web trust wiring | **Implemented, unreleased v0.5c; opt-in, default off** | [Operator guide](edge.md#web-bot-auth-configuration), [guard tests](../test/unit/web-bot-auth-guards.test.ts): draft-ietf-webbotauth-httpsig-protocol-01 plus legacy bare-string; WebCrypto Ed25519, static JWKS/no default fetch, bounded optional fetcher; valid signature + trustedAgents URL required for decoy/maze/trap bypass; untrusted/invalid signatures retain unsigned decisions; helper never attached automatically |
 | Helm chart | **Planned**, not shipped | E-5 in [distribution.md](distribution.md) |
-| Isolated decoy host, separate from the production application process | **Planned**, not shipped | Programs/templates only are planned; operators deploy; [distribution.md](distribution.md) |
+| Isolated decoy host, separate from the production application process | **Implemented, unreleased v0.7a** | Operators deploy the standalone program and local isolation templates. Seeded replay retains its file placement. [Operator guide](decoy-host.md) |
 | Edge adapters (Workers, Next.js / Vercel Edge, Deno, Bun, Hono-web) and a Web-standard core | **Implemented, unreleased v0.4b**; state/crawler/transport degradation applies | [Operator guide](edge.md); golden vectors, 63 differentials, Web AC, and local smoke scripts (`smoke:workers`, `smoke:bun`, `smoke:deno`; skipped when a runtime binary is absent) |
 | Real-agent token-cost evaluation before anyone should enable the maze | **Local harness ready. Real evaluation not yet run, budget pending (#11)** | The stub self-check records decoy and maze events with `realLlmMeasurement: false`. [Report template](bench-agents-template.md) · [Exhaust criteria](exhaust.md) |
 | Blocks attacks / replaces a WAF, patching, or least privilege | **Will not claim** | Out of scope; last-line tripwire only |
@@ -73,7 +73,7 @@ The short list in the README, expanded in [roadmap.md](roadmap.md):
 1. Host honeyfiles (`seed` / optional Linux-log `watch`) — shipped, unreleased v0.5a
 2. Fake-success environment — draft RFC and written safety assessment ready for maintainer review. [RFC for #9](rfc-fake-success.md)
 3. Response time window / timeline, metrics, incident CLI and optional Node hooks — shipped, unreleased v0.5a
-4. Isolated decoy host — planned programs/templates, no deployment by this project
+4. Isolated decoy host (v0.7a, unreleased) — zero-packet startup checks and operator-managed local isolation templates
 5. Real-agent token-cost evaluation (#11) — local stub harness in v0.5d. Budget approval and real measurement are pending. [Report template](bench-agents-template.md)
 6. Edge adapters (v0.4b) — implemented, unreleased; future work follows the [v0.5–v0.7 plan](plan-v0.5-v0.7.md)
 

@@ -1,6 +1,24 @@
 # Middleware security review (v0.2)
 
-Scope: middleware internals, Node/Web entry points, canary authentication/scanning, crawler and opt-in Web Bot Auth verification, logging and alerts. Updated through v0.5e, unreleased (2026-12-04 HKT). Canaries remain inert. Default mode is detect / alert-only; v0.4a added explicit default-off trap controls. A replay/oversize input alone does not deny the host request in detect mode. No runtime dependencies were added; nothing here implies npm publication or deployment.
+Scope: middleware internals, Node/Web entry points, canary authentication/scanning, crawler and opt-in Web Bot Auth verification, logging and alerts. Updated through v0.7a, unreleased (2026-12-09 HKT). Canaries remain inert. Default mode is detect / alert-only; v0.4a added explicit default-off trap controls. A replay/oversize input alone does not deny the host request in detect mode. No runtime dependencies were added; nothing here implies npm publication or deployment.
+
+## Standalone decoy host (v0.7a)
+
+The Node listener checks the real and effective UID, forbidden writable paths, and routes before it binds. It reads Linux route tables and asks the kernel for an IPv4 UDP route to the numeric TEST-NET-1 address. The socket closes before any send. Unexpected lookup errors fail closed. A development bypass requires an explicit flag and strict loopback addresses on both listeners. Public bind permission disables the bypass. The check observes the current routing configuration. Network isolation over the lifetime of the process belongs to the operator.
+
+The host forces detect mode and UA bypass. Web Bot Auth uses static keys. Remote key configuration and response hooks are refused. An operator-configured alert adapter is the only outbound delivery path. Registry input is read from a verified regular file with symlink checks. HTTP responses use no-store and noindex headers. D2/D5 refuse authentication and issue no sessions or cookies. The TCP banner contains fixed inert text and discards all client input after bounded inspection.
+
+| Resource | Default | Limit or enforcement |
+| --- | --- | --- |
+| HTTP connections | 128 | 1–4096, drop excess at admission |
+| Header / request / keep-alive timers | 5 / 10 / 2 s | Applied on the Node HTTP server |
+| HTTP request body | 16,384 bytes | 413 and close, including chunked bodies |
+| TCP connections | 64 when enabled | 1–1024, independent of HTTP |
+| TCP input / lifetime | First 256 bytes / 2 s | One probe observation, plus replay for a valid token |
+| Shutdown | 5 s maximum | Stop accepting connections, destroy remaining sockets and bound alert delivery |
+| Local container | 64 PIDs, 256 MiB | Non-root UID 65532, read-only root, internal network |
+
+This addition uses character and numeric checks without new regular expression literals. [Isolation tests](../test/unit/decoy-host-selfcheck.test.ts) · [Resource and replay tests](../test/integration/decoy-host.test.ts)
 
 ## MCP and observability boundaries in v0.5e
 

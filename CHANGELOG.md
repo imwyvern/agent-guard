@@ -6,6 +6,8 @@
 
 ### Changed
 
+- 2026-12-09 (HKT)，v0.7a（unreleased）新增 Node 独立诱饵主机、零发包隔离自检和本地 Compose 源码模板。现在可以从业务机 seed 文件的读取记录，追踪到隔离主机上的凭据回放、原始 placement 与签名告警。HTTP、MCP、GraphQL 和可选 TCP banner 均受资源上限约束。D2/D5 继续拒绝认证。[操作指南](docs/decoy-host.md)
+
 - 2026-12-07 (HKT)，v0.5f（unreleased）加入 RFC 5424 导出与 Node `syslogAdapter`（TLS、TCP、UDP）。Node 与 Web/Edge 均支持可选的 robots、HTML、`llms.txt` 变换和 AIPREF `Content-Usage` 偏好头。新增 `spaBundleComment` 构建辅助器、[SPA 登录](docs/scenarios/spa-auth.md)与[文档站](docs/scenarios/docs-site.md)场景指南。
 
 - 2026-12-04 (HKT)，v0.5e（unreleased）：Node 与 Web 的 inspect context 支持自定义 MCP 工具列表，Web 入口也导出 GraphQL helpers。`report` 共用原有时间窗，默认输出 Markdown。
