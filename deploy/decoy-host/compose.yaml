@@ -1,0 +1,16 @@
+services:
+  decoy-host:
+    build:
+      context: ../..
+      dockerfile: deploy/decoy-host/Dockerfile
+    user: "65532:65532"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 64
+    mem_limit: "256m"
+    env_file: .env
+    networks: [isolated]
+networks:
+  isolated:
+    internal: true
