@@ -26,3 +26,5 @@ export { htmlComment } from './lures/html-comment.js';
 export * from './lures/aipref.js';
 export { llmsTxtLine, appendLlmsTxt } from './lures/llms.js';
 export * from './lures/spa.js';
+export { runDecoyHostSelfcheck } from './decoy-host/selfcheck.js';
+export type { DecoyHostIsolationOptions, DecoyHostSelfcheckDependencies, DecoyHostSelfcheckResult } from './decoy-host/selfcheck.js';
