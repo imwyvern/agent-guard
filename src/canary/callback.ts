@@ -14,6 +14,11 @@ export function installCallback(guard: AgentGuard, ingress: Ingress): void {
     Object.defineProperty(guard, callbackSymbol, { value: ingress });
 }
 
+export async function inspectCallback(guard: AgentGuard, request: AGRequest): Promise<boolean> {
+    const ingress = (guard as unknown as Record<symbol, Ingress>)[callbackSymbol];
+    return !!ingress && (request.method === 'GET' || request.method === 'HEAD') && request.path.length <= 8192 && ingress(request);
+}
+
 /** Explicitly mounted Node listener. The public baseUrl is only placement data;
  * this handler never contacts it. A proxy may strip a baseUrl path prefix. */
 export function callbackHandler(guard: AgentGuard): RequestListener {
@@ -25,11 +30,10 @@ export function callbackHandler(guard: AgentGuard): RequestListener {
             } catch { /* Response failures never escape into the host. */ }
         };
         try {
-            const ingress = (guard as unknown as Record<symbol, Ingress>)[callbackSymbol];
             const target = req.url ?? '/';
-            if (!ingress || target.length > 8192 || (req.method !== 'GET' && req.method !== 'HEAD')) { finish(false); return; }
+            if (target.length > 8192 || (req.method !== 'GET' && req.method !== 'HEAD')) { finish(false); return; }
             const queryAt = target.indexOf('?'), path = queryAt < 0 ? target : target.slice(0, queryAt);
-            void ingress({ method: req.method, path, query: {}, headers: req.headers, ip: req.socket.remoteAddress ?? '' }).then(finish, () => finish(false));
+            void inspectCallback(guard, { method: req.method, path, query: {}, headers: req.headers, ip: req.socket.remoteAddress ?? '' }).then(finish, () => finish(false));
         } catch { finish(false); }
     };
 }

@@ -28,3 +28,5 @@ export { llmsTxtLine, appendLlmsTxt } from './lures/llms.js';
 export * from './lures/spa.js';
 export { runDecoyHostSelfcheck } from './decoy-host/selfcheck.js';
 export type { DecoyHostIsolationOptions, DecoyHostSelfcheckDependencies, DecoyHostSelfcheckResult } from './decoy-host/selfcheck.js';
+export { createDecoyHost } from './decoy-host/server.js';
+export type { DecoyHost, DecoyHostOptions } from './decoy-host/server.js';

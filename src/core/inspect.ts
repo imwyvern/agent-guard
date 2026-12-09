@@ -133,7 +133,8 @@ export function createAgentGuard(config: AgentGuardConfig): AgentGuard {
                 let uaClass = lastClass;
                 if (uaClass === 'automation')
                     signals.push('ua_automation');
-                const id = context?.mcp ? 'MCP' : context?.graphql ? 'GQL' : pathTruncated ? undefined : decoys.match(req.path, req.method), probe = pathSignal(req.path);
+                const id = context?.tcpBanner ? undefined : context?.mcp ? 'MCP' : context?.graphql ? 'GQL' : pathTruncated ? undefined : decoys.match(req.path, req.method);
+                const probe = context?.tcpBanner ? 'probe' : pathSignal(req.path);
                 const mazePath = !context?.mcp && !context?.graphql && !pathTruncated && !!maze?.matches(req.path);
                 const auth = webBotAuth ? pathTruncated ? { verified: false, trusted: false, reason: 'invalid_components' } as const : await inspectWebBotAuth(webBotAuth, req, input) : undefined;
                 if (auth?.verified && auth.trusted) {
@@ -144,7 +145,7 @@ export function createAgentGuard(config: AgentGuardConfig): AgentGuard {
                     return id || mazePath ? { action: 'respond', response: mazeNotFound(req.method === 'HEAD'), events: [event] } : { action: 'pass', events: [event] };
                 }
                 const decoyHit = id && (id === 'MCP' ? (context?.mcp?.tools ?? mcpDecoyTools).some(tool => tool.name === context?.mcp?.toolName) : id === 'GQL' ? graphqlDecoys().some(decoy => decoy.field.name === context?.graphql?.fieldName) : true);
-                const scanBody = id === 'MCP' || id === 'GQL' || id === 'D5' || (config.canaryScan?.bodyPaths ?? ['/login', '/api/auth/*']).some(p => matchesPath(req.path, p));
+                const scanBody = context?.tcpBanner === true || id === 'MCP' || id === 'GQL' || id === 'D5' || (config.canaryScan?.bodyPaths ?? ['/login', '/api/auth/*']).some(p => matchesPath(req.path, p));
                 const hits = scanRequest(req, registry, config, scanBody);
                 if (hits.length)
                     signals.push('canary_replay');
@@ -176,6 +177,7 @@ export function createAgentGuard(config: AgentGuardConfig): AgentGuard {
                             signals.push('robots_then_disallowed');
                     }
                 }
+                else if (context?.tcpBanner) signals.push('tcp_banner_touch');
                 else if (probe)
                     signals.push(probe === 'probe' ? 'probe_path' : 'ai_discovery_path');
                 state.score = Math.min(1023, state.score + signals.reduce((n, s) => n + (weights[s] ?? 0), 0));

@@ -193,7 +193,7 @@ class DocumentParser {
     }
 }
 
-function decoySelected(query: unknown, operationName: unknown): boolean {
+function fieldSelected(query: unknown, operationName: unknown, introspectionField?: string): boolean {
     if (typeof query !== 'string' || query.length > MAX_QUERY_LENGTH ||
         (operationName !== undefined && operationName !== null && typeof operationName !== 'string')) return false;
     try {
@@ -217,6 +217,8 @@ function decoySelected(query: unknown, operationName: unknown): boolean {
                         active.add(name); results.set(name, visit(fragment, depth + 1)); active.delete(name);
                     }
                     hit = results.get(name)! || hit;
+                } else if (introspectionField) {
+                    hit = selection.field === introspectionField || hit;
                 } else if (!['__schema', '__type', '__typename'].includes(selection.field)) {
                     hit = visit(selection.children, depth + 1) || decoys.some(decoy => decoy.field.name === selection.field) || hit;
                 }
@@ -227,6 +229,14 @@ function decoySelected(query: unknown, operationName: unknown): boolean {
     } catch { return false; }
 }
 
+/** Use the bounded document parser so a comment or argument cannot select metadata. */
+export function introspectionField(request: AGRequest): '__schema' | '__type' | undefined {
+    const input = request.method === 'POST' ? request.body as Record<string, unknown> | undefined : request.query;
+    for (const field of ['__schema', '__type'] as const)
+        if (fieldSelected(input?.query, input?.operationName, field)) return field;
+    return undefined;
+}
+
 /** Inspect once after host body parsing, before GraphQL execution. The host maps
  * crawler_bypass to its native 404. Real queries and introspection pass through;
  * a decoy response must end routing before any application resolver executes. */
@@ -235,7 +245,7 @@ export function inspectGraphqlRequest(guard: Pick<AgentGuard, 'inspect'>, reques
     try {
         const body = request.body;
         const input = typeof body === 'object' && body !== null && !Array.isArray(body) ? body as Record<string, unknown> : request.query;
-        if (decoySelected(input.query, input.operationName)) fieldName = decoys[0]!.field.name;
+        if (fieldSelected(input.query, input.operationName)) fieldName = decoys[0]!.field.name;
     } catch { /* Exotic host objects also fail open. */ }
     return guard.inspect(request, { graphql: { fieldName } });
 }

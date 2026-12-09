@@ -7,6 +7,7 @@ import { runSeed, SEED_USAGE } from './seed.js';
 import { runWatch, WATCH_USAGE } from './watch.js';
 import { runIncident, INCIDENT_USAGE } from './incident.js';
 import { runInit, INIT_USAGE } from './init.js';
+import { DECOY_HOST_USAGE } from './decoy-host.js';
 import { PROXY_USAGE } from './proxy.js';
 import type { AgentGuardEvent, CanaryRegistry } from '../types.js';
 import { formatCef, formatSyslog, toStixBundle } from '../export/siem.js';
@@ -102,7 +103,7 @@ export function runCLI(args: string[], out: (s: string) => void = console.log): 
             out(`\nSessions observed: ${new Set(events.map(e => e.req.client_key)).size}; delivery p95: ${latencies[Math.floor(latencies.length * .95)] ?? 0} ms. FP/detection rates require labeled simulation traffic.`);
             return 0;
         }
-        throw new Error('usage: agent-guard lint <path>, canary new|list|scan, report [--since 7d] [--format markdown|cef|stix|syslog] <log.jsonl>\n' + SEED_USAGE + '\n' + WATCH_USAGE + '\n' + INCIDENT_USAGE + '\n' + INIT_USAGE + '\n' + PROXY_USAGE);
+        throw new Error('usage: agent-guard lint <path>, canary new|list|scan, report [--since 7d] [--format markdown|cef|stix|syslog] <log.jsonl>\n' + SEED_USAGE + '\n' + WATCH_USAGE + '\n' + INCIDENT_USAGE + '\n' + INIT_USAGE + '\n' + PROXY_USAGE + '\n' + DECOY_HOST_USAGE);
     }
     catch (error) {
         out(error instanceof Error ? error.message : String(error));
