@@ -1,0 +1,17 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "agent-guard.fullname" . }}
+  labels: {{- nindent 4 (include "agent-guard.labels" .) }}
+spec:
+  type: {{ .Values.service.type }}
+  selector: {{- nindent 4 (include "agent-guard.selector" .) }}
+  ports:
+    - name: http
+      port: {{ include "agent-guard.port" . }}
+      targetPort: http
+    {{- if and (eq .Values.workloadMode "decoy-host") .Values.decoyHost.tcpBannerPort }}
+    - name: banner
+      port: {{ int .Values.decoyHost.tcpBannerPort }}
+      targetPort: banner
+    {{- end }}

@@ -1,0 +1,7 @@
+apiVersion: v2
+name: agent-guard
+description: Local detect-only proxy or isolated decoy host
+version: 0.1.0
+appVersion: "0.1.0"
+type: application
+kubeVersion: ">=1.25.0-0"

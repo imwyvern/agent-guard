@@ -6,3 +6,5 @@ bench/results/
 .env
 .env.*
 !.env.example
+secret.local.yaml
+values.local.yaml

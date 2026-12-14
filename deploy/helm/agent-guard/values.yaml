@@ -1,0 +1,54 @@
+workloadMode: "proxy"
+replicaCount: 1
+# Build locally from source. No official image is published. Never use latest.
+image:
+  repository: "agent-guard-local"
+  tag: "dev"
+  pullPolicy: "IfNotPresent"
+secret:
+  existingSecret: ""
+proxy:
+  port: 8080
+  upstream: ""
+  timeoutMs: null
+decoyHost:
+  port: 8443
+  persona: true
+  layers: true
+  maxConnections: 128
+  tcpBannerPort: null
+  maxTcpConnections: 64
+  callbackBase: ""
+  existingRegistryConfigMap: ""
+  registryKey: "agent-guard.canaries.json"
+trustedProxies: []
+configJson: ""
+alerts:
+  webhook:
+    enabled: false
+    url: ""
+service:
+  type: "ClusterIP"
+  allowExternalServiceType: false
+ingress:
+  enabled: false
+  host: ""
+  tlsSecretName: ""
+networkPolicy:
+  enabled: true
+  # Same namespace only. Replace with specific peers for an ingress controller.
+  ingressFrom:
+    - podSelector: {}
+  # Lists of NetworkPolicyEgressRule. No implicit DNS or internet access.
+  upstreamEgress: []
+  alertEgress: []
+resources:
+  requests:
+    cpu: 50m
+    memory: 64Mi
+  limits:
+    cpu: 500m
+    memory: 256Mi
+nodeSelector: {}
+tolerations: []
+affinity: {}

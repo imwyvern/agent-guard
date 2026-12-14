@@ -1,0 +1,23 @@
+{{- if .Values.ingress.enabled }}
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: {{ include "agent-guard.fullname" . }}
+  labels: {{- nindent 4 (include "agent-guard.labels" .) }}
+spec:
+  tls:
+    - hosts:
+        - {{ quote .Values.ingress.host }}
+      secretName: {{ quote .Values.ingress.tlsSecretName }}
+  rules:
+    - host: {{ quote .Values.ingress.host }}
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ include "agent-guard.fullname" . }}
+                port:
+                  name: http
+{{- end }}

@@ -1,0 +1,25 @@
+{{- if .Values.networkPolicy.enabled }}
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "agent-guard.fullname" . }}
+  labels: {{- nindent 4 (include "agent-guard.labels" .) }}
+spec:
+  podSelector:
+    matchLabels: {{- nindent 6 (include "agent-guard.selector" .) }}
+  policyTypes: ["Ingress", "Egress"]
+  ingress:
+    - from: {{- nindent 8 (toYaml .Values.networkPolicy.ingressFrom) }}
+      ports:
+        - protocol: TCP
+          port: http
+        {{- if and (eq .Values.workloadMode "decoy-host") .Values.decoyHost.tcpBannerPort }}
+        - protocol: TCP
+          port: banner
+        {{- end }}
+  {{- if and (eq .Values.workloadMode "proxy") .Values.networkPolicy.upstreamEgress }}
+  egress: {{- nindent 4 (toYaml (concat .Values.networkPolicy.upstreamEgress .Values.networkPolicy.alertEgress)) }}
+  {{- else }}
+  egress: {{- nindent 4 (toYaml .Values.networkPolicy.alertEgress) }}
+  {{- end }}
+{{- end }}

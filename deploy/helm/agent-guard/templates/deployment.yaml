@@ -1,0 +1,146 @@
+{{- include "agent-guard.validate" . }}
+{{- $decoy := eq .Values.workloadMode "decoy-host" }}
+{{- $registry := and $decoy .Values.decoyHost.existingRegistryConfigMap }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "agent-guard.fullname" . }}
+  labels: {{- nindent 4 (include "agent-guard.labels" .) }}
+spec:
+  replicas: {{ int .Values.replicaCount }}
+  selector:
+    matchLabels: {{- nindent 6 (include "agent-guard.selector" .) }}
+  template:
+    metadata:
+      labels: {{- nindent 8 (include "agent-guard.labels" .) }}
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      hostNetwork: false
+      hostPID: false
+      hostIPC: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: agent-guard
+          image: {{ quote (printf "%s:%s" .Values.image.repository .Values.image.tag) }}
+          imagePullPolicy: {{ quote .Values.image.pullPolicy }}
+          command: ["node", "dist/cli/main.js"]
+          args:
+            - {{ quote .Values.workloadMode }}
+            - --listen
+            - "0.0.0.0:{{ include "agent-guard.port" . }}"
+            - --allow-public-bind
+            {{- if $decoy }}
+            - --require-readonly-cwd
+            {{- if .Values.decoyHost.persona }}
+            - --persona
+            {{- end }}
+            {{- if .Values.decoyHost.layers }}
+            - --layers
+            {{- end }}
+            - --max-connections
+            - {{ quote .Values.decoyHost.maxConnections }}
+            {{- if .Values.decoyHost.callbackBase }}
+            - --callback-base
+            - {{ quote .Values.decoyHost.callbackBase }}
+            {{- end }}
+            {{- if $registry }}
+            - --registry
+            - {{ quote (printf "/etc/agent-guard-registry/%s" .Values.decoyHost.registryKey) }}
+            {{- end }}
+            {{- if .Values.decoyHost.tcpBannerPort }}
+            - --tcp-banner
+            - "0.0.0.0:{{ int .Values.decoyHost.tcpBannerPort }}"
+            - --max-tcp-connections
+            - {{ quote .Values.decoyHost.maxTcpConnections }}
+            {{- end }}
+            {{- else }}
+            - --upstream
+            - {{ quote .Values.proxy.upstream }}
+            {{- if .Values.proxy.timeoutMs }}
+            - --timeout-ms
+            - {{ quote .Values.proxy.timeoutMs }}
+            {{- end }}
+            {{- end }}
+            {{- range .Values.trustedProxies }}
+            - --trusted-proxy
+            - {{ quote . }}
+            {{- end }}
+            {{- if .Values.configJson }}
+            - --config
+            - /etc/agent-guard/agent-guard.config.json
+            {{- end }}
+          ports:
+            - name: http
+              containerPort: {{ include "agent-guard.port" . }}
+            {{- if and $decoy .Values.decoyHost.tcpBannerPort }}
+            - name: banner
+              containerPort: {{ int .Values.decoyHost.tcpBannerPort }}
+            {{- end }}
+          env:
+            {{- range list "AG_CANARY_SECRET" "AG_PROJECT_SEED" }}
+            - name: {{ . }}
+              valueFrom:
+                secretKeyRef:
+                  name: {{ quote $.Values.secret.existingSecret }}
+                  key: {{ . }}
+            {{- end }}
+            {{- if .Values.alerts.webhook.enabled }}
+            - name: AG_ALERT_WEBHOOK_URL
+              value: {{ quote .Values.alerts.webhook.url }}
+            - name: AG_WEBHOOK_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: {{ quote .Values.secret.existingSecret }}
+                  key: AG_WEBHOOK_SECRET
+            {{- end }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            privileged: false
+            runAsNonRoot: true
+            runAsUser: 65532
+            runAsGroup: 65532
+            capabilities:
+              drop: ["ALL"]
+          resources: {{- nindent 12 (toYaml .Values.resources) }}
+          {{- if or .Values.configJson $registry }}
+          volumeMounts:
+            {{- if .Values.configJson }}
+            - name: config
+              mountPath: /etc/agent-guard/agent-guard.config.json
+              subPath: agent-guard.config.json
+              readOnly: true
+            {{- end }}
+            {{- if $registry }}
+            - name: registry
+              mountPath: {{ quote (printf "/etc/agent-guard-registry/%s" .Values.decoyHost.registryKey) }}
+              subPath: {{ quote .Values.decoyHost.registryKey }}
+              readOnly: true
+            {{- end }}
+      volumes:
+        {{- if .Values.configJson }}
+        - name: config
+          configMap:
+            name: {{ include "agent-guard.fullname" . }}
+        {{- end }}
+        {{- if $registry }}
+        - name: registry
+          configMap:
+            name: {{ quote .Values.decoyHost.existingRegistryConfigMap }}
+        {{- end }}
+      {{- end }}
+      {{- if .Values.nodeSelector }}
+      nodeSelector: {{- nindent 8 (toYaml .Values.nodeSelector) }}
+      {{- end }}
+      {{- if .Values.tolerations }}
+      tolerations: {{- nindent 8 (toYaml .Values.tolerations) }}
+      {{- end }}
+      {{- if .Values.affinity }}
+      affinity: {{- nindent 8 (toYaml .Values.affinity) }}
+      {{- end }}

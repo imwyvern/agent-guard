@@ -1,0 +1,11 @@
+{{- $port := include "agent-guard.port" . -}}
+Local check (loopback only):
+kubectl port-forward svc/{{ include "agent-guard.fullname" . }} --address 127.0.0.1 {{ $port }}:{{ $port }}
+curl -i http://127.0.0.1:{{ $port }}/.env
+
+{{ if eq .Values.workloadMode "decoy-host" -}}
+Require an isolated network namespace without default routes. NetworkPolicy alone cannot satisfy selfcheck.
+{{ else -}}
+Allow only the fixed upstream and necessary DNS via explicit egress rules.
+{{ end -}}
+Keep the workload isolated. Verify CNI policy enforcement before accepting traffic.

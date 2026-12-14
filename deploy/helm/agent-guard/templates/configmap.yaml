@@ -1,0 +1,9 @@
+{{- if .Values.configJson }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "agent-guard.fullname" . }}
+  labels: {{- nindent 4 (include "agent-guard.labels" .) }}
+data:
+  agent-guard.config.json: {{ quote (toJson (fromJson .Values.configJson)) }}
+{{- end }}

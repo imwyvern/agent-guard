@@ -1,0 +1,9 @@
+.env
+.env.*
+*.pem
+*.key
+secret.local.yaml
+values.local.yaml
+*.tgz
+node_modules/
+test/
