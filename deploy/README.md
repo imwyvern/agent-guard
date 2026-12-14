@@ -118,8 +118,10 @@ to a registry.
 Before npm publication, CLI examples use `node dist/cli/main.js <cmd>` (or
 `npx tsx src/cli/main.ts`). `npx @imwyvern/agent-guard` becomes usable only after
 npm publication, which still needs Dan's separate approval under the
-[release checklist](../docs/release-checklist.md). Workers templates / Helm and
-real AI-agent evaluation remain planned; these templates do not implement them.
+[release checklist](../docs/release-checklist.md). The [Workers](workers/README.md)
+and [Helm](helm/agent-guard/README.md) source templates are available in git
+only (unreleased). Public distribution of charts, images and packages still
+requires approval. Real-agent evaluation (#11) awaits budget approval.
 
 ## Acceptance
 

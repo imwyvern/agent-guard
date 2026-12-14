@@ -2,7 +2,7 @@
 
 This page states what agent-guard is for, what it ships today, and what it does not claim. It is the honest companion to the README.
 
-Status as of 2026-12-04 (HKT). v0.5e is available in the unreleased source tree. Author: agent-guard maintainers.
+Status as of 2026-12-14 (HKT). The unreleased source tree includes changes through v0.7b. Author: agent-guard maintainers.
 
 ## The pitch
 
@@ -59,7 +59,7 @@ Parts of that pitch are the direction of travel, not present-tense capability. T
 | Docker / Compose / nginx / Caddy / Traefik templates and local SBOM | **Unreleased v0.5b local source templates** | [Deployment guide](../deploy/README.md) · [DI-8a–e tests](../test/unit/deploy.test.ts) · [DI-8f host publication finding](distribution.md) |
 | Workers local source template | **Implemented, unreleased v0.5c; source in git only** | [Template guide](../deploy/workers/README.md), [WT tests](../test/unit/workers-template.test.ts): detect-only, lazy per-isolate guard, secrets via wrangler secret put, no default store/alert destination, no deployed Worker or published artifact; excluded from npm |
 | Web Bot Auth verifier and Node/Web trust wiring | **Implemented, unreleased v0.5c; opt-in, default off** | [Operator guide](edge.md#web-bot-auth-configuration), [guard tests](../test/unit/web-bot-auth-guards.test.ts): draft-ietf-webbotauth-httpsig-protocol-01 plus legacy bare-string; WebCrypto Ed25519, static JWKS/no default fetch, bounded optional fetcher; valid signature + trustedAgents URL required for decoy/maze/trap bypass; untrusted/invalid signatures retain unsigned decisions; helper never attached automatically |
-| Helm chart | **Planned**, not shipped | E-5 in [distribution.md](distribution.md) |
+| Helm chart | Unreleased v0.7b local source template (git only, no published chart repository) | [Proxy and isolated decoy host](../deploy/helm/agent-guard/README.md) · [HT-1–HT-6](../test/unit/helm-template.test.ts) |
 | Isolated decoy host, separate from the production application process | **Implemented, unreleased v0.7a** | Operators deploy the standalone program and local isolation templates. Seeded replay retains its file placement. [Operator guide](decoy-host.md) |
 | Edge adapters (Workers, Next.js / Vercel Edge, Deno, Bun, Hono-web) and a Web-standard core | **Implemented, unreleased v0.4b**; state/crawler/transport degradation applies | [Operator guide](edge.md); golden vectors, 63 differentials, Web AC, and local smoke scripts (`smoke:workers`, `smoke:bun`, `smoke:deno`; skipped when a runtime binary is absent) |
 | Real-agent token-cost evaluation before anyone should enable the maze | **Local harness ready. Real evaluation not yet run, budget pending (#11)** | The stub self-check records decoy and maze events with `realLlmMeasurement: false`. [Report template](bench-agents-template.md) · [Exhaust criteria](exhaust.md) |

@@ -70,7 +70,9 @@ node dist/cli/main.js watch --log ./access.log --format combined
 
 `init` 自动识别框架，默认只打印 unified diff；`--write` 仅新增配置与接入片段，不覆盖文件，不改应用源码或 hooks。日志模式通过环境变量提供 `AG_CANARY_SECRET` 和 `AG_PROJECT_SEED`，或使用 `--config`。`watch --log` 从文件末尾读取 combined/common/JSON（`--from-start` 才读历史），检测路径/查询中的诱饵命中与 canary 回放。日志通常没有头与 body，无法看见 Bearer/头/body 回放；爬虫 UA 只标为未验证，不做 DNS。日志模式不触发 trap/block。见[入口配置与限制](../distribution.md)。
 
-Docker / Compose 与 nginx / Caddy / Traefik 片段已作为**本地源码模板（unreleased）**提供，使用非 root 用户、只读根文件系统和 detect / alert-only 模式。Compose 声明 `127.0.0.1:8080` 映射。macOS 上的 Docker 29.5.2 在仅使用内部网络时未能发布该端口。Helm 仍为 **planned**。见[本地部署与 SBOM 指南](../../deploy/README.md)及 [DI-8f 实测记录](../distribution.md)。
+Docker / Compose 与 nginx / Caddy / Traefik 片段已作为**本地源码模板（unreleased）**提供，使用非 root 用户、只读根文件系统和 detect / alert-only 模式。Compose 声明 `127.0.0.1:8080` 映射。macOS 上的 Docker 29.5.2 在仅使用内部网络时未能发布该端口。见[本地部署与 SBOM 指南](../../deploy/README.md)及 [DI-8f 实测记录](../distribution.md)。
+
+[本地 Helm Chart 源码模板](../../deploy/helm/agent-guard/README.md)（v0.7b，unreleased）仅随 git 提供，可选择 `proxy` 或无默认路由的隔离 `decoy-host`。两种模式都以非 root 用户运行，使用只读根文件系统，默认采用 ClusterIP 并启用 NetworkPolicy。公开 Helm / OCI Chart 仓库及 npm 包发布仍为 **planned**，须单独批准。
 
 [Workers 模板](../../deploy/workers/README.md) 已在 `deploy/workers/` 实现，是**本地源码模板（v0.5c，unreleased）**，仅随 git 提供，不进入 npm 包。模板固定 detect-only，在 isolate 内惰性初始化并复用 guard，不配置告警目的地或 StateStore。本仓库未部署或发布 Worker，也未发布模板产物。先从源码构建，再用 `wrangler dev` 本地开发；本地密钥放在忽略的 `.dev.vars`，运营者自行管理的环境使用 `wrangler secret put AG_CANARY_SECRET` / `wrangler secret put AG_PROJECT_SEED`。不要把密钥值放入 Wrangler `[vars]`。
 
@@ -508,7 +510,7 @@ curl -s -H "Authorization: Bearer $TOKEN" http://127.0.0.1:3000/api/internal/adm
 
 它不是 WAF、DDoS 防护、认证系统或通用机器人拦截器。它不能替代补丁、最小权限或密钥卫生。本研究项目不提供生产部署，也不保证搜索引擎行为。
 
-主机覆盖仅限可选的 seed honeyfiles 与运营者配置的 Linux 日志，guard 本身看不到文件读取。假成功仍待审核 RFC 草案与真实 agent 基线，隔离诱饵主机仍在规划中。消耗 token 尚未得到验证。见[定位说明](../positioning.md)与上文[路线图列表](#路线图接下来往哪里走)。
+主机覆盖仅限可选的 seed honeyfiles 与运营者配置的 Linux 日志，guard 本身看不到文件读取。假成功仍待审核 RFC 草案与真实 agent 基线。v0.7a 仅提供本地诱饵主机程序和隔离源码模板，由运营者自行部署。本项目不提供托管诱饵服务。消耗 token 尚未得到验证。见[定位说明](../positioning.md)与上文[路线图列表](#路线图接下来往哪里走)。
 
 反向提示注入 / counter-injection（E4）永不进入产品。不做出站探测，也不由 guard 主动向第三方回连；运营者配置的告警 adapters 是唯一的出站通知例外，既有爬虫身份 DNS 校验不变。金丝雀始终是 inert HMAC 令牌，不是真实厂商凭证。不使用第三方 honeytoken 服务（Canarytokens 等）；callback canary 仅由运营者自托管。
 

@@ -1,6 +1,6 @@
 # 零代码入口：面向防护者与运维者
 
-> 状态更新于 2026-12-09（HKT）。v0.7a 已加入独立诱饵主机程序与隔离源码模板。v0.5b E-1 至 E-4 与 v0.5c E-5 Workers 本地源码模板均已进入 **unreleased** 源码树。Helm 仍 planned。macOS Docker 29.5.2 的 Compose 宿主机端口发布问题见下文 DI-8f。零运行时依赖，Node ≥20。
+> 状态更新于 2026-12-14（HKT）。v0.7a 已加入独立诱饵主机程序与隔离源码模板。v0.5b E-1 至 E-4 与 v0.5c E-5 Workers 本地源码模板均已进入 **unreleased** 源码树。v0.7b 已补齐 E-5 本地 Helm 模板，公开 Chart 和 npm 发布待批。macOS Docker 29.5.2 的 Compose 宿主机端口发布问题见下文 DI-8f。零运行时依赖，Node ≥20。
 > 从源码构建后使用 `node dist/cli/main.js`（或 `npx tsx src/cli/main.ts`）。只有 npm 发布后才可使用 `npx @imwyvern/agent-guard`；发布仍需 Dan 单独批准，当前没有 npm 发布或 tag。
 
 ## 1. 入口与状态
@@ -13,7 +13,7 @@
 | **E-3 init 接入向导** | 已实现 / unreleased | 检测 Express/Fastify/Koa/Hono/Next；无匹配时使用 Node HTTP；默认只打印补丁 |
 | **E-4 HTTP access-log watch** | 已实现 / unreleased | 只读 combined/common/JSON，检测已注册诱饵路径及路径/查询里的 canary；与 Linux 读取日志模式互斥 |
 | **E-5 Workers 本地源码模板** | 已实现 / unreleased | [deploy/workers/](../deploy/workers/README.md)，仅 git、不进 npm 包，固定 detect-only，无已部署 Worker 或已发布产物；无默认 StateStore / 告警目的地 |
-| **E-5 Helm chart** | planned / 未实现 | Workers 模板不代表 Helm chart 已交付 |
+| **E-5 Helm chart** | 已实现本地源码模板 / unreleased | v0.7b [`deploy/helm/agent-guard/`](../deploy/helm/agent-guard/README.md)，仅 git，未发布 Chart 仓库 |
 
 v0.5d 交付 #11 本地回环评测框架与 stub 自检。真实 LLM 评测尚未运行，预算待批。迷宫模拟字节比仍为 1:1。[报告模板](bench-agents-template.md)。
 
@@ -129,10 +129,20 @@ node dist/cli/main.js watch --log ./access.jsonl --format json --config ./agent-
 
 [deploy/workers/README.md](../deploy/workers/README.md) 提供源码构建、独立安装 Wrangler、本地 `wrangler dev` 与 secrets 注入步骤。模板使用 `fromEnv` / `withAgentGuard`，模块级惰性初始化并在 isolate 内复用，固定 detect-only（不因 AG_MODE 变更进入 trap）。普通 `/` 到示例 handler，`/.env` 为 inert、noindex/no-store 诱饵。模板无默认事件 sink 或出站告警，事件进入 isolate metrics；无 StateStore 的降级与 IP 头信任见 [edge.md](edge.md#workers-local-source-template)。
 
-本地秘密值仅放在被忽略的 `.dev.vars`；运营者管理的环境通过 `wrangler secret put AG_CANARY_SECRET` / `wrangler secret put AG_PROJECT_SEED` 注入，不在 `[vars]` 写秘密值。Wrangler 不是仓库依赖。模板只随 git 提供，npm `files` 不变；没有已部署 Worker、npm 包发布或模板产物发布。Helm 仍 planned。
+本地秘密值仅放在被忽略的 `.dev.vars`；运营者管理的环境通过 `wrangler secret put AG_CANARY_SECRET` / `wrangler secret put AG_PROJECT_SEED` 注入，不在 `[vars]` 写秘密值。Wrangler 不是仓库依赖。模板只随 git 提供，npm `files` 不变；没有已部署 Worker、npm 包发布或模板产物发布。
 
 WT-1～WT-5 证据为 [模板验收测试](../test/unit/workers-template.test.ts)（配置、空绑定、类型检查、本地 miniflare 冒烟及 pack 边界）；此处描述代码与测试，不声称替运营者部署。Web Bot Auth 的 opt-in 配置需要另用 `createWebGuard`，模板没有自动启用；见 [配置](edge.md#web-bot-auth-configuration)。
 
+
+## 8. E-5 Helm Chart 本地源码模板（v0.7b，unreleased）
+
+[操作指南](../deploy/helm/agent-guard/README.md)提供本地构建与离线渲染示例。运营者须指定已有 Kubernetes Secret，自行提供镜像并管理部署。两种模式都仅 detect / alert-only，按 PodSecurity `restricted` 加固，默认 ClusterIP，关闭 Ingress，启用 NetworkPolicy。固定上游 `proxy` 默认监听 HTTP 8080，只接受纯 HTTP(S) origin。上游、必要的 DNS 和告警接收端均须显式配置出站规则。可选 Ingress 在网关终止 TLS，保留 noindex 和 no-store，爬虫豁免由 guard 处理。
+
+隔离 `decoy-host` 默认监听 HTTP 8443，可选 TCP banner，禁止上游。默认 `egress: []` 连 DNS 也不开放，仅按 `alertEgress` 显式放行告警。CNI 在 iptables/eBPF 层丢弃出站包时，Pod 的 `/proc/net/route` 往往仍有经 Pod 网关的 `0.0.0.0/0` 默认路由。启动前的零发包 `selfcheck` 检查路由表，并对 `192.0.2.1:9` 做 UDP 内核路由查询。保留默认路由会触发 `egress_route_present` 并拒绝启动。绑定 `0.0.0.0` 时不能使用 `--allow-local-dev`。
+
+运营者必须提供无默认路由、无外部路由的隔离网络命名空间，例如使用无 gateway 的 Multus bridge/macvlan 附件并确保主接口也没有默认路由。配合独立节点池（`nodeSelector` / `tolerations`）和支持策略执行的 CNI，核对所有选中该 Pod 的 [NetworkPolicy](https://kubernetes.io/docs/concepts/services-networking/network-policies/) 叠加后的实际权限。
+
+[HT-1～HT-6](../test/unit/helm-template.test.ts) 依次核查元数据与空绑定、错误输入、代理 CLI 参数、隔离主机参数与出站边界、文档链接与 npm 包清单，以及本机 Helm 的 lint 和渲染结果。无 Helm 时 HT-6 显式跳过。清单验证不代表集群隔离验证。
 
 ## 隔离诱饵主机入口（v0.7a）
 

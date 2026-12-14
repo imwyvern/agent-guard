@@ -1,6 +1,12 @@
-# Middleware security review (v0.2)
+# Middleware security review (v0.7b)
 
-Scope: middleware internals, Node/Web entry points, canary authentication/scanning, crawler and opt-in Web Bot Auth verification, logging and alerts. Updated through v0.7a, unreleased (2026-12-09 HKT). Canaries remain inert. Default mode is detect / alert-only; v0.4a added explicit default-off trap controls. A replay/oversize input alone does not deny the host request in detect mode. No runtime dependencies were added; nothing here implies npm publication or deployment.
+Scope: middleware internals, Node/Web entry points, canary authentication/scanning, crawler and opt-in Web Bot Auth verification, logging and alerts. Updated through v0.7b, unreleased (2026-12-14 HKT). Canaries remain inert. Default mode is detect / alert-only; v0.4a added explicit default-off trap controls. A replay/oversize input alone does not deny the host request in detect mode. No runtime dependencies were added; nothing here implies npm publication or deployment.
+
+## Local Helm chart (v0.7b)
+
+Both detect-only workloads follow the [restricted Pod Security Standard](https://kubernetes.io/docs/concepts/security/pod-security-standards/). They run as UID/GID 65532 with a read-only root filesystem, all capabilities dropped, RuntimeDefault seccomp and no service account token. An existing Kubernetes Secret is required. The chart defaults to ClusterIP, disabled Ingress and enabled NetworkPolicy with no implicit egress. A CNI can drop traffic while retaining a default route. In that case `decoy-host` refuses startup. Operators must supply an isolated network without default or external routes and verify policy enforcement. See [isolation requirements](../deploy/helm/agent-guard/README.md#decoy-host-isolation) and [HT-1–HT-6](../test/unit/helm-template.test.ts).
+
+No regular expressions were added to `src/`. The [runtime regex checks](../test/unit/regex-security.test.ts) pass unchanged.
 
 ## Standalone decoy host (v0.7a)
 

@@ -1,6 +1,6 @@
-# agent-guard Roadmap（v0.7a 隔离诱饵主机已实现，unreleased）
+# agent-guard Roadmap（v0.7b 本地 Helm 模板已实现，unreleased）
 
-> 状态更新于 2026-12-09（HKT）。v0.7a 加入零发包自检、独立诱饵进程与本地隔离模板。v0.6a 已实现 opt-in、默认关闭的 persona、共享状态与分层泄露。v0.5f 已实现 Syslog 导出与传输、Node/Web 可选响应变换以及 SPA 与文档站场景。v0.5e 已实现 MCP Streamable HTTP 诱饵、CEF/STIX 导出与 OpenTelemetry span 记录。v0.5d 源码包含 macOS 系统根级软链兼容、迷宫下发与跟进计数，以及 #11 本地回环评测框架。假成功（#9）与 Helm 仍规划中；真实 agent 评测 #11 尚未运行、预算待定。版本顺序与交付范围见 [v0.5–v0.7 实施规划](plan-v0.5-v0.7.md)。作者为 agent-guard 维护者。
+> 状态更新于 2026-12-14（HKT）。v0.7b 补齐 [`deploy/helm/agent-guard/`](../deploy/helm/agent-guard/README.md) 本地 Helm Chart 源码模板，仅随 git 提供。公开 Chart 仓库与 npm 发布仍待批。v0.7a 加入零发包自检、独立诱饵进程与本地隔离模板。v0.6a 已实现 opt-in、默认关闭的 persona、共享状态与分层泄露。v0.5f 已实现 Syslog 导出与传输、Node/Web 可选响应变换以及 SPA 与文档站场景。v0.5e 已实现 MCP Streamable HTTP 诱饵、CEF/STIX 导出与 OpenTelemetry span 记录。v0.5d 源码包含 macOS 系统根级软链兼容、迷宫下发与跟进计数，以及 #11 本地回环评测框架。假成功运行时（#9）仍待批。真实 agent 评测（#11）尚未运行，预算待批。版本顺序与交付范围见 [v0.5–v0.7 实施规划](plan-v0.5-v0.7.md)。作者为 agent-guard 维护者。
 
 > 范围约束不变：**detect + alert only** 为默认；canary 永远 inert；decoy 永远 `noindex`；verified crawler 永远不进 decoy；任何 blocking / budget trap 只能 opt-in 且默认关闭；不做生产环境 reverse prompt injection、不做全站 tarpit、不攻击任何第三方系统；不 fork、不复制其他项目代码（尤其 GPL 的 Beelzebub，只借鉴思路）。
 > 定位与诚实声明见 [positioning.md](positioning.md)：这是服务器层面的**最后一道行程绊线与早期预警 / 延迟层**，不能替代补丁、WAF 或最小权限。
@@ -22,9 +22,15 @@
 
 README 六个语言版本的顶部都有同一份短列表。贡献入口见 [community.md](community.md) 的 roadmap / good first issue 说明。
 
-> v0.5b 交付固定上游 proxy、init、只读 HTTP access-log watch 与 Docker / Compose / 网关本地模板。DI-1～DI-8e 已有本地测试。macOS Docker 29.5.2 环境下，DI-8f 的宿主机回环端口发布仍待修复。v0.5c 交付 detect-only 的 Workers 本地源码模板，Helm 仍 planned。[分发与 DI-8f 记录](distribution.md) · [第一批验证](bench-v0.5b.md)。
+> v0.5b 交付固定上游 proxy、init、只读 HTTP access-log watch 与 Docker / Compose / 网关本地模板。DI-1～DI-8e 已有本地测试。macOS Docker 29.5.2 环境下，DI-8f 的宿主机回环端口发布仍待修复。v0.5c 交付 detect-only 的 Workers 本地源码模板。v0.7b 的 E-5 Helm 模板支持固定上游代理和无默认路由的隔离诱饵主机。[分发与 DI-8f 记录](distribution.md) · [第一批验证](bench-v0.5b.md)。
 
 ## 1. 现状扫描（Landscape，2026-12）
+
+**2026-12-14（HKT）同类动态**（仅核对公开资料，零代码复用）
+
+- **Beelzebub**（`beelzebub-labs/beelzebub`，GPL-3.0）于 12 月 8 日发布 [v3.10.1](https://github.com/beelzebub-labs/beelzebub/releases/tag/v3.10.1)，将 `mcp-go` 升至 1.7.0 并更新多语文档。12 月 9 日合并的 [#408](https://github.com/beelzebub-labs/beelzebub/pull/408) 停止向旧 Docker Hub 账号推送镜像，[#378](https://github.com/beelzebub-labs/beelzebub/pull/378) 为 LLM 输出校验提示词补上 `user` 角色包裹。我们保留确定性静态诱饵，无运行时 LLM 生成或校验步骤，因而避开了这条路径上的提示词角色逃逸风险。
+- **IETF webbotauth** 的[客户端请求签名协议](https://datatracker.ietf.org/doc/draft-ietf-webbotauth-httpsig-protocol/)仍为 `draft-ietf-webbotauth-httpsig-protocol-01`（2026-10-29），未见 -02。个人草案 [`draft-popov-webbotauth-semantic-anchor-00`](https://datatracker.ietf.org/doc/draft-popov-webbotauth-semantic-anchor/)（*Identity Anchor for Domain-Root AI Discovery*）于 2026-06-05 提交，[12 月 7 日到期](https://www.ietf.org/archive/id/draft-popov-webbotauth-semantic-anchor-00.html)。它探讨用站点根级 JSON-LD 身份锚点供 AI 爬虫核验站点运营者，与客户端验签方向不同，本库继续依据 -01。
+- 12 月 7 日至 14 日，在 [Cloudflare AI Labyrinth](https://developers.cloudflare.com/bots/additional-configurations/ai-labyrinth/)、[Snare v0.8.1](https://github.com/peg/snare/releases)、[Sundew v0.3.1](https://github.com/sundew-sh/sundew/releases)、[Oubliette Trap v0.4.0](https://github.com/oubliettesecurity/oubliette-trap/releases) 与 [Drosera v0.3.0](https://github.com/rod-trent/Drosera/releases) 的公开文档或发行说明中未见新版本或架构调整公告。
 
 2026-12-07（HKT）同类动态（只借鉴思路，不复制代码）：Snare 于 2026-12-01 / 2026-12-03 发布 v0.8.0 与 v0.8.1，值得关注的思路包括每安装随机 callback 路径、对所有 callback 给出相同应答以免泄露 token 是否存在、避免把 canary 写入 git 跟踪的 dotfiles、退役无法在真实使用时触发的 canary，以及 secret scanner 会核验的 git-credentials canary；我们仍只做服务端 middleware，不在开发机种植凭据。Beelzebub 本周为安全报告邮箱与 mcp-go / AMQP 依赖更新，最新发行仍是 2026-10-27 的 v3.10.0，无新功能需跟进，且 GPL-3.0 与本仓库 Apache-2.0 不兼容，零代码复用。Sundew（最新 v0.3.1，2026-10-11）、Oubliette Trap（最新 v0.4.0，2026-10-06）、Drosera（最新 v0.3.0，2026-09-25）与 OWASP MCP Top 10 自 2026-11-23 以来无新提交。Web Bot Auth 正式草案仍为 `draft-ietf-webbotauth-httpsig-protocol-01`（2026-10-29，有效期至 2027-05-02），尚无 -02；本实现继续依据 -01。Cloudflare AI Labyrinth 仍为文档中的 opt-in beta，我们不做无限迷宫或全站 tarpit。
 
@@ -136,7 +142,7 @@ README 六个语言版本的顶部都有同一份短列表。贡献入口见 [co
 - [v0.5–v0.7 实施规划](plan-v0.5-v0.7.md)：后续顺序与验收。
 
 - Sundew: https://sundew.sh/ · Oubliette: https://github.com/oubliettesecurity/oubliette-trap · Drosera: https://droseraproject.org/ · Snare: https://snare.sh/
-- Beelzebub（GPL-3.0，仅参考思路）: https://github.com/mariocandela/beelzebub
+- Beelzebub（GPL-3.0，仅参考思路）: https://github.com/beelzebub-labs/beelzebub
 - Agent Tripwire: https://8759s.github.io/research-posts/agent-tripwire/ · agent-canary: https://github.com/SamsonCyber/agent-canary
 - Cloudflare AI Labyrinth: https://developers.cloudflare.com/bots/additional-configurations/ai-labyrinth/
 - Web Bot Auth: https://datatracker.ietf.org/doc/html/draft-ietf-webbotauth-httpsig-protocol-01 · https://developers.cloudflare.com/bots/reference/bot-verification/web-bot-auth/ · RFC 9421

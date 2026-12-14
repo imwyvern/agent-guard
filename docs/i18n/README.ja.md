@@ -70,7 +70,9 @@ node dist/cli/main.js watch --log ./access.log --format combined
 
 `init` はフレームワークを検出し、既定では unified diff のみ表示します。`--write` は設定と接続例を新規作成し、既存ファイルやアプリのソース、hooks を変更しません。ログモードでは環境変数 `AG_CANARY_SECRET` と `AG_PROJECT_SEED`、または `--config` を指定します。`watch --log` は combined/common/JSON を末尾から読み（履歴は `--from-start`）、パスとクエリのデコイ到達・canary 再利用を検出します。ログには通常ヘッダーや本文がないため Bearer/ヘッダー/本文の再利用は見えません。クローラー UA は未検証で、DNS は使いません。ログモードは trap/block を行いません。[設定と制限](../distribution.md)を参照してください。
 
-Docker / Compose と nginx / Caddy / Traefik の設定例を**ローカルソースのテンプレート（unreleased）**として提供しています。非 root、読み取り専用のルートファイルシステム、detect / alert-only モードを使用します。Compose は `127.0.0.1:8080` を指定しますが、macOS 上の Docker 29.5.2 では内部ネットワークのみの構成でこのポートを公開できませんでした。Helm は引き続き **planned** です。[ローカル導入と SBOM ガイド](../../deploy/README.md)、[DI-8f の確認結果](../distribution.md)。
+Docker / Compose と nginx / Caddy / Traefik の設定例を**ローカルソースのテンプレート（unreleased）**として提供しています。非 root、読み取り専用のルートファイルシステム、detect / alert-only モードを使用します。Compose は `127.0.0.1:8080` を指定しますが、macOS 上の Docker 29.5.2 では内部ネットワークのみの構成でこのポートを公開できませんでした。[ローカル導入と SBOM ガイド](../../deploy/README.md)、[DI-8f の確認結果](../distribution.md)。
+
+[ローカル Helm チャートのソース](../../deploy/helm/agent-guard/README.md)（v0.7b、unreleased）は git でのみ提供されます。`proxy` またはデフォルトルートのない隔離環境の `decoy-host` を選択できます。どちらも非 root で実行され、ルートファイルシステムは読み取り専用です。既定では ClusterIP を使用し、NetworkPolicy が有効です。Helm / OCI チャートリポジトリと npm パッケージの公開は **planned** で、別途承認が必要です。
 
 [Workers テンプレート](../../deploy/workers/README.md) は `deploy/workers/` に実装済みの**ローカルソーステンプレート（v0.5c、unreleased）**です。git のみで提供され、npm パッケージには含まれません。detect-only を固定し、isolate 内で guard を遅延初期化して再利用します。通知先や StateStore は設定されていません。本リポジトリは Worker をデプロイ・公開しておらず、テンプレート成果物も公開していません。ソースをビルドしてから `wrangler dev` でローカル開発してください。ローカルの秘密値は無視対象の `.dev.vars`、運用者管理の環境では `wrangler secret put AG_CANARY_SECRET` / `wrangler secret put AG_PROJECT_SEED` を使います。Wrangler の `[vars]` に秘密値を置かないでください。
 
@@ -508,7 +510,7 @@ v0.3b 以降、`npm run bench:exhaust-sim` はスクリプト化された貪欲 
 
 WAF、DDoS 防御、認証システム、汎用ボットブロッカーではありません。パッチ適用、最小権限、秘密情報の衛生管理の代替でもありません。この研究プロジェクトは本番デプロイを提供せず、検索エンジンの動作も保証しません。
 
-ホストの対象は任意の seed honeyfile と運用者設定の Linux ログに限られ、guard 自体はファイル読み取りを観測できません。偽の成功は RFC 草案の審査と実エージェントによるベースライン測定を待っています。隔離デコイホストは計画中です。トークン消費は未実証です。[位置づけ](../positioning.md)と上記[ロードマップ一覧](#ロードマップ-これから向かう先)を参照してください。
+ホストの対象は任意の seed honeyfile と運用者設定の Linux ログに限られ、guard 自体はファイル読み取りを観測できません。偽の成功は RFC 草案の審査と実エージェントによるベースライン測定を待っています。v0.7a ではローカルのデコイホスト用プログラムと隔離用のソーステンプレートのみを提供し、運用者がデプロイします。ホスティングサービスは提供していません。トークン消費は未実証です。[位置づけ](../positioning.md)と上記[ロードマップ一覧](#ロードマップ-これから向かう先)を参照してください。
 
 リバースプロンプトインジェクション / counter-injection（E4）は製品に一切含めません。外向きの探索や、guard が第三者に向けて開始するコールバックは行いません。外向きの通知は運用者が設定したアラートアダプターだけで、既存のクローラー識別用 DNS 検証は変わりません。カナリアは不活性な HMAC トークンであり、実在するベンダーの認証情報は使いません。第三者の honeytoken サービス（Canarytokens など）は利用せず、コールバックカナリアは運用者自身のホストでのみ受信します。
 

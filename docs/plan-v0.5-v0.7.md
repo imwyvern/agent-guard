@@ -1,6 +1,6 @@
 # 下一阶段实施规划：服务器层预警与拖延（v0.4b → v0.7）
 
-> 状态更新于 2026-12-09（HKT）。v0.4b 至 v0.5f 已交付到 unreleased 源码树；v0.6a persona、共享状态与分层泄露已实现 / unreleased，opt-in、默认关闭。v0.5d 增加 macOS 路径兼容、迷宫计数及 #11 本地框架。真实 LLM 评测尚未运行，预算待批。v0.7a 隔离诱饵主机已实现 / unreleased，Helm 仍在规划中；假成功（Issue #9）已有 RFC 与书面安全评估草案，运行时实现仍待单独批准。[评测报告模板](bench-agents-template.md) · [#9 RFC](rfc-fake-success.md)。
+> 状态更新于 2026-12-14（HKT）。v0.4b 至 v0.5f 已交付到 unreleased 源码树；v0.6a persona、共享状态与分层泄露已实现 / unreleased，opt-in、默认关闭。v0.5d 增加 macOS 路径兼容、迷宫计数及 #11 本地框架。真实 LLM 评测尚未运行，预算待批。v0.7a 隔离诱饵主机已实现 / unreleased。v0.7b 已实现 E-5 本地 Helm 源码模板（unreleased），公开 Chart 与 npm 发布待批。假成功（Issue #9）已有 RFC 与书面安全评估草案，运行时实现仍待单独批准。[评测报告模板](bench-agents-template.md) · [#9 RFC](rfc-fake-success.md)。
 > 起点：Dan 的定位——「放假配置和假密钥，攻击者的 AI 一碰就告警，再拖慢它，给运维留出处置时间」。本文保留版本计划，并以 [seed.md](seed.md)、[incident-response.md](incident-response.md) 与 [positioning.md](positioning.md) 标注当前已实现范围。
 > 范围约束不变：canary 永远 inert、不用任何真实厂商凭据格式、不做生产环境 reverse prompt injection、不做对第三方的外联探测、默认 detect-only、trap 与 deception 全部 opt-in。agent-guard 只提供程序和部署模板，**不替任何人部署**。
 
@@ -10,7 +10,7 @@
 | --- | --- | --- | --- |
 | v0.4b（已实现，unreleased） | Web 标准核心 + Edge 适配器 | Edge 适配器 | 无 |
 | v0.5a（已实现，unreleased） | 服务器层与处置 | ① seed / Linux-log watch ② incident timeline / CLI / log.file / metrics / opt-in escalation 与 Node hooks | v0.4a |
-| v0.5b（两批入口已实现，unreleased） | 一键入口 | ③ proxy / init / HTTP-log 模式与 Docker / Compose / 网关本地模板、本地 SBOM 已实现。Helm 仍 planned | v0.5a |
+| v0.5b（两批入口已实现，unreleased） | 一键入口 | ③ proxy / init / HTTP-log 模式与 Docker / Compose / 网关本地模板、本地 SBOM 已实现 | v0.5a |
 | v0.5c（已实现，unreleased） | Workers 模板与正向身份验证 | E-5 detect-only 本地源码模板；WebCrypto Web Bot Auth（草案 -01，兼容 legacy bare-string），验签默认关闭、无默认出站 | v0.5b / Web core |
 | v0.5d（已实现，unreleased） | macOS 兼容、迷宫计数与本地评测 | ④ `bench/agents` 的四条件 stub 自检、报告模板与 EV-1～EV-4。#11 真实评测等待预算批准 | v0.5b / Node 与 Web 计数 |
 | v0.5e（已实现，unreleased） | MCP Streamable HTTP 与事件导出 | Node / Web 共享 `mcpDecoys()`、CEF / STIX 2.1 与零依赖 OpenTelemetry。CLI 按时间窗输出三种格式 | v0.5c 信任判断与现有事件 schema |
@@ -18,6 +18,7 @@
 | v0.6a（已实现 / unreleased，opt-in、默认关闭） | 人设与观测层 | ⑤ 统一人设 + 共享状态 + 分层泄露；不含假成功 | v0.5e / Web core；效果评测未运行，不宣传骗过 AI 或 token 消耗 |
 | v0.6 后续（规划，未交付） | 假成功（Issue #9） | 合成只读视图，拟 opt-in、默认关闭；D2/D5 当前仍拒绝；#9 RFC 与书面安全评估已起草 | 书面安全评估、单独批准与真实 agent 评测 |
 | v0.7a（已实现 / unreleased） | 独立蜜罐机 | ⑥ `decoy-host` 独立进程 / 容器，与真实业务隔离 | v0.5 假文件、v0.6a 人设 |
+| v0.7b（已实现 / unreleased） | E-5 Helm Chart | 本地源码支持 `proxy` 和隔离 `decoy-host`，仅随 git 提供 | v0.5b / v0.7a |
 
 顺序理由：评测框架必须先于任何"消耗 token""骗过 AI"的宣传；假成功风险最高，放在评测之后；独立蜜罐机需要前面的人设和假文件指向它，才能形成「真服务器上的假凭据 → 蜜罐机上的假环境」闭环。
 
@@ -67,11 +68,13 @@
 
 ## 3. 一键入口（v0.5b 两批已实现 / unreleased，见 [distribution.md](distribution.md)）
 
+v0.7b 的 [E-5 Helm 本地源码模板](../deploy/helm/agent-guard/README.md) 默认使用 ClusterIP、只读根文件系统和 NetworkPolicy，须引用已有 Secret。隔离主机还须提供无默认路由的 CNI 环境。[HT-1～HT-6 验收](../test/unit/helm-template.test.ts)
+
 `proxy`（固定 HTTP(S) 上游、检查 fail-open、默认绑 127.0.0.1、16 KiB 检查窗口与流式 body）、`init`（默认只打印补丁、显式 --write 新增文件且不覆盖）与只读 `watch --log`（combined/common/JSON）已实现。DI-1～DI-7 的证据见 [distribution.md](distribution.md) 与 [验证记录](bench-v0.5b.md)。默认 detect / alert-only，不新增自动拦截；HTTP 日志看不到头/body，UA 声明未验证、无 DNS。这些入口和 v0.5a 的 Linux honeyfile 日志模式并列。
 
 第二批 E-2 / DI-8 提供 Docker / Compose 与网关本地模板。容器使用 UID 65532、只读根文件系统和内部 upstream，Compose 声明宿主机 `127.0.0.1:8080` 映射。macOS Docker 29.5.2 的 DI-8f 实测发现内部网络阻止发布该端口。TLS 网关保留 noindex 与 crawler 豁免，运行时通过 env_file 注入密钥。本机 `npm run sbom` 将 CycloneDX 写入 gitignored 目录。[部署模板](../deploy/README.md) · [DI-8a–e 测试](../test/unit/deploy.test.ts) · [DI-8f 实测记录](distribution.md)。
 
-v0.5c 的 E-5 Workers 本地源码模板固定为 detect-only，在模块内惰性复用 guard，未配置默认 StateStore 或告警目的地。秘密值通过本地 `.dev.vars` 或运营者环境的 `wrangler secret put` 注入。Helm 仍 planned。npm 发布需要 Dan 单独批准。发布前可用 `node dist/cli/main.js <cmd>` 或源码运行。[Workers 本地源码模板](../deploy/workers/README.md)。
+v0.5c 的 E-5 Workers 本地源码模板固定为 detect-only，在模块内惰性复用 guard，未配置默认 StateStore 或告警目的地。秘密值通过本地 `.dev.vars` 或运营者环境的 `wrangler secret put` 注入。公开 Chart 和 npm 发布需要 Dan 单独批准。发布前可用 `node dist/cli/main.js <cmd>` 或源码运行。[Workers 本地源码模板](../deploy/workers/README.md)。
 
 ### v0.5c Web Bot Auth（已实现 / unreleased）
 

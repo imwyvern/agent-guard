@@ -4,6 +4,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- 2026-12-14 (HKT)，v0.7b 新增 [E-5 本地 Helm Chart 源码模板](deploy/helm/agent-guard/README.md)与 [HT-1～HT-6 验收](test/unit/helm-template.test.ts)。支持固定上游 `proxy` 和无上游的隔离 `decoy-host`。默认 ClusterIP、非 root、只读根文件系统和 NetworkPolicy，须提供已有 Secret。隔离主机要求无默认路由的 CNI 环境。模板仅随 git 提供，未发布 Chart、镜像或 npm 包。
+
 ### Changed
 
 - 2026-12-09 (HKT)，v0.7a（unreleased）新增 Node 独立诱饵主机、零发包隔离自检和本地 Compose 源码模板。现在可以从业务机 seed 文件的读取记录，追踪到隔离主机上的凭据回放、原始 placement 与签名告警。HTTP、MCP、GraphQL 和可选 TCP banner 均受资源上限约束。D2/D5 继续拒绝认证。[操作指南](docs/decoy-host.md)

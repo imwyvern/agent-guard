@@ -70,7 +70,9 @@ node dist/cli/main.js watch --log ./access.log --format combined
 
 `init`는 프레임워크를 감지하고 기본적으로 unified diff만 출력합니다. `--write`는 설정과 연결 예제만 새로 만들며 기존 파일, 앱 소스, hooks를 수정하지 않습니다. 로그 모드에는 환경 변수 `AG_CANARY_SECRET`, `AG_PROJECT_SEED` 또는 `--config`를 지정하세요. `watch --log`는 combined/common/JSON 로그 끝에서 시작하고(`--from-start`로 과거 기록 읽기), 경로와 쿼리의 디코이 접근 및 canary 재사용을 감지합니다. 로그에는 보통 헤더와 본문이 없어 Bearer/헤더/본문 재사용은 볼 수 없습니다. 크롤러 UA는 미검증으로 표시하고 DNS는 사용하지 않습니다. 로그 모드는 trap/block을 실행하지 않습니다. [설정 및 제한](../distribution.md)을 참고하세요.
 
-Docker / Compose와 nginx / Caddy / Traefik 설정 예제를 **로컬 소스 템플릿(unreleased)**으로 제공합니다. 비 root 사용자, 읽기 전용 루트 파일 시스템, detect / alert-only 모드를 사용합니다. Compose 설정은 `127.0.0.1:8080` 매핑을 선언합니다. macOS의 Docker 29.5.2에서는 내부 네트워크만 연결한 구성에서 해당 포트가 게시되지 않았습니다. Helm은 계속 **planned**입니다. [로컬 배포 및 SBOM 가이드](../../deploy/README.md)와 [DI-8f 확인 결과](../distribution.md)를 참고하세요.
+Docker / Compose와 nginx / Caddy / Traefik 설정 예제를 **로컬 소스 템플릿(unreleased)**으로 제공합니다. 비 root 사용자, 읽기 전용 루트 파일 시스템, detect / alert-only 모드를 사용합니다. Compose 설정은 `127.0.0.1:8080` 매핑을 선언합니다. macOS의 Docker 29.5.2에서는 내부 네트워크만 연결한 구성에서 해당 포트가 게시되지 않았습니다. [로컬 배포 및 SBOM 가이드](../../deploy/README.md)와 [DI-8f 확인 결과](../distribution.md)를 참고하세요.
+
+[로컬 Helm 차트 소스 템플릿](../../deploy/helm/agent-guard/README.md)(v0.7b, unreleased)은 git에서만 제공합니다. `proxy` 또는 기본 경로가 없는 격리된 `decoy-host`를 선택할 수 있습니다. 두 모드 모두 비 root 사용자와 읽기 전용 루트 파일 시스템을 사용하며 기본적으로 ClusterIP와 NetworkPolicy가 적용됩니다. Helm / OCI 차트 저장소 공개와 npm 패키지 출시는 **planned** 상태이며 별도 승인이 필요합니다.
 
 [Workers 템플릿](../../deploy/workers/README.md)은 `deploy/workers/`에 구현된 **로컬 소스 템플릿(v0.5c, unreleased)**입니다. git으로만 제공하며 npm 패키지에는 포함하지 않습니다. detect-only를 고정하고 isolate 안에서 guard를 지연 초기화해 재사용합니다. 알림 대상이나 StateStore는 설정하지 않습니다. 이 저장소는 Worker를 배포하거나 게시하지 않았고 템플릿 산출물도 게시하지 않았습니다. 소스에서 빌드한 뒤 `wrangler dev`로 로컬 개발하세요. 로컬 비밀 값은 무시되는 `.dev.vars`에 두고, 운영자가 관리하는 환경에서는 `wrangler secret put AG_CANARY_SECRET` / `wrangler secret put AG_PROJECT_SEED`를 사용하세요. Wrangler `[vars]`에는 비밀 값을 넣지 마세요.
 
@@ -508,7 +510,7 @@ v0.3b부터 `npm run bench:exhaust-sim`은 스크립트화된 탐욕 agent를 �
 
 WAF, DDoS 방어, 인증 시스템이나 범용 봇 차단기가 아닙니다. 패치, 최소 권한, 비밀 위생을 대체하지 않습니다. 이 연구 프로젝트는 프로덕션 배포를 제공하지 않으며 검색 엔진의 동작을 보장하지 않습니다.
 
-호스트 범위는 선택적 seed honeyfile과 운영자가 설정한 Linux 로그로 제한되며 guard 자체는 파일 읽기를 볼 수 없습니다. 가짜 성공은 RFC 초안 검토와 실제 agent 기준 측정을 기다리고 있습니다. 격리 디코이 호스트는 계획 중입니다. 토큰 소모는 입증되지 않았습니다. [포지셔닝](../positioning.md)과 위 [로드맵 목록](#로드맵-앞으로의-방향)을 참고하세요.
+호스트 범위는 선택적 seed honeyfile과 운영자가 설정한 Linux 로그로 제한되며 guard 자체는 파일 읽기를 볼 수 없습니다. 가짜 성공은 RFC 초안 검토와 실제 agent 기준 측정을 기다리고 있습니다. v0.7a는 운영자가 직접 배포할 수 있는 로컬 디코이 호스트 프로그램과 격리용 소스 템플릿만 제공합니다. 디코이 호스팅 서비스는 제공하지 않습니다. 토큰 소모는 입증되지 않았습니다. [포지셔닝](../positioning.md)과 위 [로드맵 목록](#로드맵-앞으로의-방향)을 참고하세요.
 
 리버스 프롬프트 인젝션 / counter-injection(E4)은 제품에 절대 포함하지 않습니다. 외부 프로빙이나 guard가 제3자에게 먼저 보내는 콜백은 수행하지 않습니다. 운영자가 설정한 알림 어댑터만 외부 알림 전송의 예외이며, 기존 크롤러 신원 확인용 DNS 검증은 유지합니다. 카나리아는 비활성 HMAC 토큰이며 실제 벤더 자격 증명을 사용하지 않습니다. 제3자 honeytoken 서비스(Canarytokens 등)를 사용하지 않으며 콜백 카나리아는 운영자가 직접 호스팅해야 합니다.
 

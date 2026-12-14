@@ -70,7 +70,9 @@ node dist/cli/main.js watch --log ./access.log --format combined
 
 `init` 自動辨識框架，預設只列印 unified diff；`--write` 僅新增設定與接入片段，不覆寫檔案，不改應用程式原始碼或 hooks。日誌模式透過環境變數提供 `AG_CANARY_SECRET` 與 `AG_PROJECT_SEED`，或使用 `--config`。`watch --log` 從檔案末尾讀取 combined/common/JSON（`--from-start` 才讀歷史），偵測路徑/查詢中的誘餌命中與 canary 重播。日誌通常沒有標頭與本文，無法看見 Bearer/標頭/本文重播；爬蟲 UA 僅標為未驗證，不做 DNS。日誌模式不觸發 trap/block。見[入口設定與限制](../distribution.md)。
 
-Docker / Compose 與 nginx / Caddy / Traefik 片段已作為**本機原始碼範本（unreleased）**提供，使用非 root 使用者、唯讀根檔案系統及 detect / alert-only 模式。Compose 宣告 `127.0.0.1:8080` 對應。macOS 上的 Docker 29.5.2 在僅使用內部網路時無法發佈該連接埠。Helm 仍為 **planned**。見[本機部署與 SBOM 指南](../../deploy/README.md)及 [DI-8f 實測記錄](../distribution.md)。
+Docker / Compose 與 nginx / Caddy / Traefik 片段已作為**本機原始碼範本（unreleased）**提供，使用非 root 使用者、唯讀根檔案系統及 detect / alert-only 模式。Compose 宣告 `127.0.0.1:8080` 對應。macOS 上的 Docker 29.5.2 在僅使用內部網路時無法發佈該連接埠。見[本機部署與 SBOM 指南](../../deploy/README.md)及 [DI-8f 實測記錄](../distribution.md)。
+
+[本機 Helm Chart 原始碼範本](../../deploy/helm/agent-guard/README.md)（v0.7b，unreleased）僅隨 git 提供，可選擇 `proxy` 或沒有預設路由的隔離 `decoy-host`。兩種模式均以非 root 使用者執行，採用唯讀根檔案系統，預設使用 ClusterIP 並啟用 NetworkPolicy。公開 Helm / OCI Chart 儲存庫與 npm 套件發佈仍為 **planned**，須另行核准。
 
 [Workers 範本](../../deploy/workers/README.md) 已在 `deploy/workers/` 實作，是**本機原始碼範本（v0.5c，unreleased）**，僅隨 git 提供，不進入 npm 套件。範本固定 detect-only，在 isolate 內延遲初始化並重用 guard，不設定警示目的地或 StateStore。本儲存庫未部署或發佈 Worker，也未發佈範本產物。先從原始碼建置，再用 `wrangler dev` 本機開發；本機密鑰放在忽略的 `.dev.vars`，營運者自行管理的環境使用 `wrangler secret put AG_CANARY_SECRET` / `wrangler secret put AG_PROJECT_SEED`。不要把密鑰值放入 Wrangler `[vars]`。
 
@@ -508,7 +510,7 @@ curl -s -H "Authorization: Bearer $TOKEN" http://127.0.0.1:3000/api/internal/adm
 
 它不是 WAF、DDoS 防護、身分驗證系統或通用機器人阻擋工具。它不能取代修補程式、最小權限或金鑰衛生。本研究專案不提供正式環境部署，也不保證搜尋引擎行為。
 
-主機涵蓋範圍僅限可選的 seed honeyfiles 與營運者設定的 Linux 日誌，guard 本身看不到檔案讀取。假成功仍待審查其 RFC 草案並取得真實 agent 基準，隔離誘餌主機仍在規劃中。消耗 token 尚未得到驗證。見[定位說明](../positioning.md)與上文[路線圖列表](#路線圖接下來往哪裡走)。
+主機涵蓋範圍僅限可選的 seed honeyfiles 與營運者設定的 Linux 日誌，guard 本身看不到檔案讀取。假成功仍待審查其 RFC 草案並取得真實 agent 基準。v0.7a 僅提供本機誘餌主機程式與隔離原始碼範本，由營運者自行部署。本專案不提供代管誘餌服務。消耗 token 尚未得到驗證。見[定位說明](../positioning.md)與上文[路線圖列表](#路線圖接下來往哪裡走)。
 
 反向提示注入 / counter-injection（E4）永不進入產品。不做出站探測，也不由 guard 主動向第三方回連；營運者設定的警示 adapters 是唯一的出站通知例外，既有爬蟲身分 DNS 驗證不變。金絲雀始終是 inert HMAC 權杖，不是真實廠商憑證。不使用第三方 honeytoken 服務（Canarytokens 等）；callback canary 僅由營運者自行託管。
 
