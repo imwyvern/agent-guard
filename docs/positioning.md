@@ -2,7 +2,7 @@
 
 This page states what agent-guard is for, what it ships today, and what it does not claim. It is the honest companion to the README.
 
-Status as of 2026-12-14 (HKT). The unreleased source tree includes changes through v0.7b. Author: agent-guard maintainers.
+Status as of 2026-12-21 (HKT). The unreleased source tree includes changes through v0.7c. Author: agent-guard maintainers.
 
 ## The pitch
 
@@ -50,6 +50,7 @@ Parts of that pitch are the direction of travel, not present-tense capability. T
 | MCP Streamable HTTP decoys and event export on Node and Web | Implemented, unreleased v0.5e | Single-inspection tool discovery and calls, CEF lines, STIX 2.1 bundles and span events on the host tracer. [MCP handling](scenarios/mcp.md) · [Event export](edge.md#event-export-and-tracing) |
 | Default mode is detect-and-alert only; it does not block, throttle, or retaliate unless the operator opts in | Shipped | `mode: 'detect'` default; trap flags default off; [trap-mode.md](trap-mode.md) |
 | Replay and decoy observations support early alerting and a response window | Shipped, unreleased; signal confidence varies, response actions are the operator's | Async alerts; timeline and two distinct dwell clocks; optional Node script runner with inert examples, no built-in key rotation/firewall changes; [incident response](incident-response.md) |
+| Node and Web can report automated request patterns | Implemented in v0.7c, unreleased. `automationSignals` is off by default. | Cached assets, direct links and routine preflights can resemble automation. The [three observations](edge.md#automation-signals) in `automation_signals` cannot establish that a client is an AI agent, raise incident confidence or trigger blocking. |
 | Opt-in trap mode can delay, rate-limit, or block a confirmed client | Shipped, default off | Independent flags, confirmation gates, kill switch, circuit breaker; crawler and allowlist immunity |
 | Experimental maze burns the attacker's tokens / traps them in a dead loop | **Not demonstrated** — do not claim this | [v0.3b](bench-v0.3b.md): byte ratio 1:1 (below the 3:1 floor); time ratio is a 25 ms/request model on scripted agents, not real LLM agents |
 | Opt-in fake-success environment | **RFC and written safety assessment drafted (#9)** | [Draft RFC](rfc-fake-success.md); runtime work awaits maintainer approval and the real-agent baseline |

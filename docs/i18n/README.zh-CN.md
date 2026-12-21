@@ -525,6 +525,8 @@ v0.4a 已实现以下**显式 opt-in、默认关闭**的集成与控制；默认
 
 机械节奏 `automation_score` 也已实现，但仅用于观测：不提升严重级别，不单独触发 block/maze。当前代码在样本足够后自动产生分数，没有独立启用开关。
 
+v0.7c 新增可选的 [`automationSignals`](../edge.md#automation-signals)，默认关闭。启用后，Node 与 Web 可在既有事件的 `automation_signals` 字段中记录 `no_static_assets`、`skipped_robots` 和 `head_options_enum`。三项信号仅供 `automation` 轴观测，不提升严重级别，不触发 trap。Web 需要 `StateStore`。
+
 **实验性迷宫**应在运营者完成自己的真实 agent 测量后才考虑启用。[v0.3b 离线模拟](../bench-v0.3b.md) 中，脚本 agent 在 **25 ms/request** 模型下的时间比为数百比一，但**字节比为 1:1，低于 3:1 下限**，不能证明真实 agent 的成本收益。配置与风险见 [trap-mode.md](../trap-mode.md) 和 [Exhaust](../exhaust.md)。
 
 ## 路线图与设计文档

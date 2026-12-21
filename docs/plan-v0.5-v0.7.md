@@ -1,6 +1,6 @@
 # 下一阶段实施规划：服务器层预警与拖延（v0.4b → v0.7）
 
-> 状态更新于 2026-12-14（HKT）。v0.4b 至 v0.5f 已交付到 unreleased 源码树；v0.6a persona、共享状态与分层泄露已实现 / unreleased，opt-in、默认关闭。v0.5d 增加 macOS 路径兼容、迷宫计数及 #11 本地框架。真实 LLM 评测尚未运行，预算待批。v0.7a 隔离诱饵主机已实现 / unreleased。v0.7b 已实现 E-5 本地 Helm 源码模板（unreleased），公开 Chart 与 npm 发布待批。假成功（Issue #9）已有 RFC 与书面安全评估草案，运行时实现仍待单独批准。[评测报告模板](bench-agents-template.md) · [#9 RFC](rfc-fake-success.md)。
+> 状态更新于 2026-12-21（HKT）。v0.7c 已实现 Node 与 Web 共享的可选自动化行为观测。v0.4b 至 v0.5f 已交付到 unreleased 源码树；v0.6a persona、共享状态与分层泄露已实现 / unreleased，opt-in、默认关闭。v0.5d 增加 macOS 路径兼容、迷宫计数及 #11 本地框架。真实 LLM 评测尚未运行，预算待批。v0.7a 隔离诱饵主机已实现 / unreleased。v0.7b 已实现 E-5 本地 Helm 源码模板（unreleased），公开 Chart 与 npm 发布待批。假成功（Issue #9）已有 RFC 与书面安全评估草案，运行时实现仍待单独批准。[评测报告模板](bench-agents-template.md) · [#9 RFC](rfc-fake-success.md)。
 > 起点：Dan 的定位——「放假配置和假密钥，攻击者的 AI 一碰就告警，再拖慢它，给运维留出处置时间」。本文保留版本计划，并以 [seed.md](seed.md)、[incident-response.md](incident-response.md) 与 [positioning.md](positioning.md) 标注当前已实现范围。
 > 范围约束不变：canary 永远 inert、不用任何真实厂商凭据格式、不做生产环境 reverse prompt injection、不做对第三方的外联探测、默认 detect-only、trap 与 deception 全部 opt-in。agent-guard 只提供程序和部署模板，**不替任何人部署**。
 
@@ -19,6 +19,7 @@
 | v0.6 后续（规划，未交付） | 假成功（Issue #9） | 合成只读视图，拟 opt-in、默认关闭；D2/D5 当前仍拒绝；#9 RFC 与书面安全评估已起草 | 书面安全评估、单独批准与真实 agent 评测 |
 | v0.7a（已实现 / unreleased） | 独立蜜罐机 | ⑥ `decoy-host` 独立进程 / 容器，与真实业务隔离 | v0.5 假文件、v0.6a 人设 |
 | v0.7b（已实现 / unreleased） | E-5 Helm Chart | 本地源码支持 `proxy` 和隔离 `decoy-host`，仅随 git 提供 | v0.5b / v0.7a |
+| v0.7c（已实现 / unreleased，opt-in、默认关闭） | `automationSignals` 自动化行为观测 | 未加载静态资源、跳过 `robots.txt` 和 `HEAD`/`OPTIONS` 枚举只记入 `automation_signals`，不改变检测或 trap 决策。[BS-1～BS-7](../test/unit/behavior-signals.test.ts) | Node 有界 LRU，Web 需要 `StateStore` |
 
 顺序理由：评测框架必须先于任何"消耗 token""骗过 AI"的宣传；假成功风险最高，放在评测之后；独立蜜罐机需要前面的人设和假文件指向它，才能形成「真服务器上的假凭据 → 蜜罐机上的假环境」闭环。
 

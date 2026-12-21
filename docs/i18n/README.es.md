@@ -525,6 +525,8 @@ v0.4a incluye estas integraciones y controles **opt-in, desactivados por defecto
 
 También se incluye `automation_score` para observar la regularidad mecánica de las peticiones: nunca eleva la gravedad ni activa block/maze por sí solo. El código actual recopila intervalos automáticamente y calcula la puntuación cuando hay suficientes muestras, sin un interruptor de activación independiente.
 
+En v0.7c, [`automationSignals`](../edge.md#automation-signals) es opcional y está desactivado por defecto. Node y Web pueden registrar `no_static_assets`, `skipped_robots` y `head_options_enum` en el campo `automation_signals` de eventos existentes. Estas señales solo sirven para observar el eje `automation`. Nunca elevan la gravedad ni activan el modo trap. Web requiere un `StateStore`.
+
 El **laberinto experimental** requiere mediciones del operador con agentes reales antes de activarse. En la [simulación fuera de línea de v0.3b](../bench-v0.3b.md), los agentes programados mostraron ratios de tiempo de cientos a uno bajo un modelo de **25 ms/petición**, pero el **ratio de bytes fue 1:1, por debajo del mínimo de 3:1**. Esto no demuestra un ahorro de costes con agentes reales. Consulte [controles y riesgos de trap](../trap-mode.md) y [Exhaust](../exhaust.md).
 
 ## Hoja de ruta y documentos de diseño

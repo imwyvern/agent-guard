@@ -523,6 +523,8 @@ v0.4a ships these **opt-in, default-off** integrations and controls. Default mod
 
 Mechanical timing `automation_score` also ships as an observation only: it never promotes severity or triggers block/maze by itself. The current code collects timing automatically after enough samples and has no separate enable flag.
 
+In v0.7c, [`automationSignals`](docs/edge.md#automation-signals) is optional and off by default. Node and Web can add `no_static_assets`, `skipped_robots` and `head_options_enum` to `automation_signals` on existing events. These observations stay on the `automation` axis and never raise severity or trigger a trap. Web requires a `StateStore`.
+
 The **experimental maze** needs the operator's own real-agent measurement before enabling it. In the [v0.3b offline simulation](docs/bench-v0.3b.md), scripted agents showed time ratios of hundreds-to-one under a **25 ms/request** model, but a **1:1 byte ratio**, below the **3:1 floor**. This does not establish real-agent cost savings. See [trap controls and risks](docs/trap-mode.md) and [Exhaust](docs/exhaust.md).
 
 ## Roadmap & design docs

@@ -1,6 +1,6 @@
-# agent-guard Roadmap（v0.7b 本地 Helm 模板已实现，unreleased）
+# agent-guard Roadmap（v0.7c 自动化行为信号已实现，unreleased）
 
-> 状态更新于 2026-12-14（HKT）。v0.7b 补齐 [`deploy/helm/agent-guard/`](../deploy/helm/agent-guard/README.md) 本地 Helm Chart 源码模板，仅随 git 提供。公开 Chart 仓库与 npm 发布仍待批。v0.7a 加入零发包自检、独立诱饵进程与本地隔离模板。v0.6a 已实现 opt-in、默认关闭的 persona、共享状态与分层泄露。v0.5f 已实现 Syslog 导出与传输、Node/Web 可选响应变换以及 SPA 与文档站场景。v0.5e 已实现 MCP Streamable HTTP 诱饵、CEF/STIX 导出与 OpenTelemetry span 记录。v0.5d 源码包含 macOS 系统根级软链兼容、迷宫下发与跟进计数，以及 #11 本地回环评测框架。假成功运行时（#9）仍待批。真实 agent 评测（#11）尚未运行，预算待批。版本顺序与交付范围见 [v0.5–v0.7 实施规划](plan-v0.5-v0.7.md)。作者为 agent-guard 维护者。
+> 状态更新于 2026-12-21（HKT）。v0.7c 为 Node 与 Web 补齐可选、默认关闭的 `automationSignals`。未加载静态资源、跳过 `robots.txt` 和 `HEAD`/`OPTIONS` 枚举仅记入观测字段 `automation_signals`。v0.7b 补齐 [`deploy/helm/agent-guard/`](../deploy/helm/agent-guard/README.md) 本地 Helm Chart 源码模板，仅随 git 提供。公开 Chart 仓库与 npm 发布仍待批。v0.7a 加入零发包自检、独立诱饵进程与本地隔离模板。v0.6a 已实现 opt-in、默认关闭的 persona、共享状态与分层泄露。v0.5f 已实现 Syslog 导出与传输、Node/Web 可选响应变换以及 SPA 与文档站场景。v0.5e 已实现 MCP Streamable HTTP 诱饵、CEF/STIX 导出与 OpenTelemetry span 记录。v0.5d 源码包含 macOS 系统根级软链兼容、迷宫下发与跟进计数，以及 #11 本地回环评测框架。假成功运行时（#9）仍待批。真实 agent 评测（#11）尚未运行，预算待批。版本顺序与交付范围见 [v0.5–v0.7 实施规划](plan-v0.5-v0.7.md)。作者为 agent-guard 维护者。
 
 > 范围约束不变：**detect + alert only** 为默认；canary 永远 inert；decoy 永远 `noindex`；verified crawler 永远不进 decoy；任何 blocking / budget trap 只能 opt-in 且默认关闭；不做生产环境 reverse prompt injection、不做全站 tarpit、不攻击任何第三方系统；不 fork、不复制其他项目代码（尤其 GPL 的 Beelzebub，只借鉴思路）。
 > 定位与诚实声明见 [positioning.md](positioning.md)：这是服务器层面的**最后一道行程绊线与早期预警 / 延迟层**，不能替代补丁、WAF 或最小权限。
@@ -25,6 +25,12 @@ README 六个语言版本的顶部都有同一份短列表。贡献入口见 [co
 > v0.5b 交付固定上游 proxy、init、只读 HTTP access-log watch 与 Docker / Compose / 网关本地模板。DI-1～DI-8e 已有本地测试。macOS Docker 29.5.2 环境下，DI-8f 的宿主机回环端口发布仍待修复。v0.5c 交付 detect-only 的 Workers 本地源码模板。v0.7b 的 E-5 Helm 模板支持固定上游代理和无默认路由的隔离诱饵主机。[分发与 DI-8f 记录](distribution.md) · [第一批验证](bench-v0.5b.md)。
 
 ## 1. 现状扫描（Landscape，2026-12）
+
+**2026-12-21（HKT）同类动态**（截至本次核查，仅参考公开资料，零代码复用）
+
+- **Beelzebub**（`beelzebub-labs/beelzebub`，GPL-3.0）于 12 月 17 日发布 [v3.10.2](https://github.com/beelzebub-labs/beelzebub/releases/tag/v3.10.2)。该版本停止向旧 Docker Hub 账号推送镜像（#408），用 `user` 角色包裹输出校验提示词（#378），支持云端热重载与按服务调用 `Stop`（#338），为 SSH banner 首次检查加入重试并补充主机密钥文档（#419），同时更新了 Go 依赖。另于 12 月 15 日合并 [#421](https://github.com/beelzebub-labs/beelzebub/pull/421)，允许为命令规则指定 `severity`。agent-guard 的事件已有 `severity` 分级，继续使用确定性静态诱饵，运行时无需 LLM。
+- **IETF webbotauth 工作组**的[核心协议](https://datatracker.ietf.org/doc/draft-ietf-webbotauth-httpsig-protocol/)仍为 `draft-ietf-webbotauth-httpsig-protocol-01`（2026-10-29），尚未见 `-02`。个人草案 [`draft-suresh-webbotauth-verification-outcome-04`](https://datatracker.ietf.org/doc/html/draft-suresh-webbotauth-verification-outcome-04)（稿面日期 2026-12-18）更新了验证结果上报格式，不影响本库依据 `-01` 实现的请求验签。
+- 12 月 14 日至 21 日，[Snare v0.8.1](https://github.com/peg/snare)、[Sundew v0.3.1](https://github.com/sundew-sh/sundew)、[Oubliette Trap v0.4.0](https://github.com/oubliettesecurity/oubliette-trap) 与 [Drosera v0.3.0](https://github.com/rod-trent/Drosera) 的公开发行记录和默认分支均未见新版本或提交。[Cloudflare AI Labyrinth](https://developers.cloudflare.com/bots/additional-configurations/ai-labyrinth/) 也未见新版本公告或[相关文档提交](https://github.com/cloudflare/cloudflare-docs/commits/production/src/content/docs/bots/additional-configurations/ai-labyrinth.mdx)。
 
 **2026-12-14（HKT）同类动态**（仅核对公开资料，零代码复用）
 
@@ -102,7 +108,7 @@ README 六个语言版本的顶部都有同一份短列表。贡献入口见 [co
 | --- | --- | --- | --- |
 | **Per-session correlation**（✅ done，v0.3a / unreleased）：同一 `client_key` 的 decoy-hit 序列（robots → `.env` → admin API）附加可选 incident 字段（默认固定 15 min 窗口；最近 32 次观察；50k 客户端 LRU） | 单点 hit 有噪声，序列才是 agent 的典型 kill chain | client_key 在 NAT / 代理下合并多人 → detect 下 incident 只补充置信度；v0.4a opt-in trap 可用 high confidence 准入 | v1 可选字段，不新增事件类型；序列、响应不变、50k 客户端 ≤10 MB 内存测试 |
 | **Canary propagation tracing**（✅ done，v0.3a / unreleased）：每个 canary 绑定 placement（哪个页面/文件/字段），replay 时报告"在 A 处泄露、在 B 处被回放、间隔多久、跨了几个 client_key" | 回答"agent 从哪里拿到的" | 进程内 50k 记录 LRU、24h TTL；下发未知则省略 dwell，重放 client_keys_seen 上限 8 | 告警新增 `leaked_at` / `replayed_at` / 可选 `dwell_ms` / `client_keys_seen`，保留原有 canary 字段 |
-| **Mechanical timing**（✅ done，v0.4a / unreleased）：`automation_score` 基于最近 20 个请求间隔，自动观测、无独立启用开关；无静态资源加载、跳过 robots、HEAD/OPTIONS 枚举等其余信号仍待做 | 不依赖易伪造的 UA，也不依赖 TLS 指纹（middleware 拿不到） | 误伤自动化测试/监控 → 只输出 `automation` 轴分数，永不单独判 `agent`（借鉴 Drosera 三轴） | 真人 / 爬虫模拟流量误报 0 |
+| **Mechanical timing**（已实现） | v0.4a 的 `automation_score` 自动观测最近 20 个请求间隔。**v0.7c（unreleased，opt-in、默认关闭）** 在 Node 与 Web 共享 `no_static_assets`、`skipped_robots`、`head_options_enum`，Web 需要 `StateStore` | 三项信号只写入 `automation_signals`，不参与 `score`、`severity` 或 `trap`，不单独判定 `agent` | [BS-1～BS-7](../test/unit/behavior-signals.test.ts) 覆盖普通浏览、爬虫豁免与决策隔离 |
 | **Web Bot Auth verification（✅ done，v0.5c / unreleased）** | 基于 `draft-ietf-webbotauth-httpsig-protocol-01`，兼容 legacy bare-string；仅签名有效且运营者信任的 URL 才同 verified crawler 一样 bypass decoy/maze/全部 trap | 默认关闭、WebCrypto Ed25519、静态 JWKS 无出站；可选 fetcher 的精确 allowHosts / HTTPS / 禁重定向 / 超时 / 大小 / 有界缓存；(agent URL, key) 绑定；expires + 覆盖组件限制重放，无 nonce store | [验签与向量](../test/unit/web-bot-auth-vectors.test.ts)、[抓取限制](../test/unit/web-bot-auth-fetch.test.ts)、[Node/Web guards](../test/unit/web-bot-auth-guards.test.ts)、[适配器](../test/unit/web-bot-auth-adapters.test.ts)；[配置](edge.md#web-bot-auth-configuration) |
 | **Prompt-injection-safe canary placement**（✅ done，v0.3a / unreleased；HTML / JSON / OpenAPI） | canary 文本可能被 agent 读进上下文 → 文本必须是数据，不是指令 | 自己变成 injection 源 → placement linter：禁止 imperative、禁止隐藏字符、禁止 URL 外呼诱导；v0.4a 已提供可选精确 `allowedHosts` 以 lint 运营者的 callback 放置，默认仍严格 | `agent-guard lint <path>` + 单测/文档；所有内置 decoy/lure 与 deception bench 通过 lint |
 

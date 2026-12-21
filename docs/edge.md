@@ -1,6 +1,6 @@
 # Edge / Web operator guide
 
-Status: v0.4b Web core and v0.5c Workers local template / Web Bot Auth implemented, **unreleased**, 2026-11-23 (HKT). The package is not published to npm. Zero runtime dependencies; the Workers template is source in git only, with no deployed Worker or published artifact. Managed StateStore adapters are not supplied. This guide covers the Web-standard core and its thin host adapters. See the [README](../README.md#edge--web-runtimes), [design](design.md), and [threat model](threat-model.md).
+The **unreleased** source tree includes the v0.4b Web core, v0.5c Workers template and Web Bot Auth, and v0.7c behavior signals as of 2026-12-21 (HKT). The package is not published to npm. Zero runtime dependencies; the Workers template is source in git only, with no deployed Worker or published artifact. Managed StateStore adapters are not supplied. This guide covers the Web-standard core and its thin host adapters. See the [README](../README.md#edge--web-runtimes), [design](design.md), and [threat model](threat-model.md).
 
 ## Install and choose an entry
 
@@ -26,7 +26,7 @@ Create one guard per isolate/configuration and reuse it. Configure `project`, `e
 
 ## Workers local source template
 
-The [Workers template and local instructions](../deploy/workers/README.md) in `deploy/workers/` implement E-5 in the unreleased source tree. It is supplied only in git, excluded from npm packaging, and is neither a deployed Worker nor a published template artifact. Helm remains planned. Build the library from source before using the package self-reference; an operator installs Wrangler separately for local `wrangler dev --local --ip 127.0.0.1`.
+The [Workers template and local instructions](../deploy/workers/README.md) in `deploy/workers/` implement E-5 in the unreleased source tree. It is supplied only in git, excluded from npm packaging, and is neither a deployed Worker nor a published template artifact. The [local Helm chart](../deploy/helm/agent-guard/README.md) is available in `deploy/helm/agent-guard/`. A public chart repository still requires approval. Build the library from source before using the package self-reference; an operator installs Wrangler separately for local `wrangler dev --local --ip 127.0.0.1`.
 
 The template wraps a small example handler with `fromEnv` / `withAgentGuard`, lazily initializes a module-level guard and reuses it per isolate. It forces `mode: 'detect'` even if `AG_MODE` changes; no trap or automatic blocking is enabled. It configures no StateStore, event sink or alert destination: events contribute to isolate metrics, and the stateful capabilities in the degradation table below are off with one warning. Ordinary `/` requests reach the example handler; `/.env` is an inert decoy with noindex/no-store. This does not provide persistence or cross-isolate coordination.
 
@@ -82,8 +82,9 @@ All six Web entries (`/web`, `/workers`, `/next`, `/deno`, `/bun`, `/hono-web`) 
 | Incident correlation | Automatically off | Enabled unless `incident.windowMs: 0`; store scope applies | Bounded process-local state |
 | `trap.rateLimit`, `trap.block` | Automatically off | Available only with explicit trap flags and confirmation gates; store scope/coordination applies | Opt-in, process-local |
 | Timing / `automation_score` | Automatically off | Observed after enough samples; never alone triggers block/maze or increases severity | Bounded process-local observation |
+| `automationSignals` (v0.7c) | Automatically off | Opt-in, off by default. Uses the client snapshot in the store | Opt-in, off by default. Uses a bounded local LRU |
 | Maze session admission and budgets | Automatically off, even for a valid signed node | Explicit opt-in; store scope/coordination applies | Experimental, bounded process-local state |
-| Warning on degradation | One console warning at guard creation listing the five state-dependent capabilities | No missing-store warning; `memoryStore()` is still only per isolate | No Web degradation warning |
+| Warning on degradation | One console warning at guard creation. No additional warning for behavior signals | No missing-store warning; `memoryStore()` is still only per isolate | No Web degradation warning |
 | Webhook / Slack / Telegram / Feishu alerts | Fetch delivery available; explicit destinations | Same; delivery queues, dedupe and channel limits remain per guard | Available |
 | SMTP/email | Unavailable; never import the Node transport into the Web graph | Unavailable | Node-only |
 | Prometheus | Single isolate / guard view; host must mount/protect endpoint | Still a single isolate view, even with persistent state | Per-process view |
@@ -97,6 +98,18 @@ All six Web entries (`/web`, `/workers`, `/next`, `/deno`, `/bun`, `/hono-web`) 
 | Node propagation observations (`dwell_ms`, `client_keys_seen`) | Not collected by the Web core; replay still includes ID and placement/path provenance | Not added by providing a store | Process-local issuance/replay tracing |
 
 Missing store means these stateful features are off; supplying `memoryStore()` enables them **within one isolate only**. Neither isolate reuse nor durable persistence implies global rate-limit/block enforcement. Trap is default-off in every runtime; `setTrapEnabled(true)` does not opt into individual features. The maze remains experimental: the simulation byte ratio is 1:1, not demonstrated token drain. See [trap mode](trap-mode.md) and [Exhaust](exhaust.md).
+
+## Automation signals
+
+Set `automationSignals.enabled` to `true` on Node or on a Web guard with a store. Only existing `decoy_hit`, `probe`, `ai_discovery` and `canary_replay` events can carry `automation_signals`. The field is absent when no rule matches. These observations leave `automation_score`, detection, incident confidence and trap gates unchanged.
+
+| Signal | Condition within the client's history |
+| --- | --- |
+| `no_static_assets` | At least `minPageRequests` distinct GET paths (default 5) without a static asset. Excludes `/robots.txt`, `/api`, `/api/` descendants and JSON clients whose Accept header lists neither HTML nor `*/*`. |
+| `skipped_robots` | No request for `/robots.txt` before a decoy, probe or AI discovery event. A replay alone never qualifies. |
+| `head_options_enum` | At least `minMethodEnumPaths` distinct paths (default 4) across HEAD and OPTIONS combined. |
+
+Both thresholds accept integers from 2 to 50. Paths count once by their first 128 characters, excluding the query. History expires after 30 idle minutes. `staticPrefixes` replaces the default case-insensitive prefixes `/static/` and `/assets/` with up to 32 absolute path prefixes. Built-in asset extensions still apply. The `capacity` setting controls only the Node LRU (default 2,048 clients).
 
 ## Optional response lures
 

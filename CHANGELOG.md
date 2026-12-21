@@ -6,6 +6,8 @@
 
 ### Added
 
+- 2026-12-21 (HKT)，v0.7c 为 Node 与 Web 新增默认关闭的 [`automationSignals`](docs/edge.md#automation-signals)。`no_static_assets`、`skipped_robots` 和 `head_options_enum` 仅附在既有事件的 `automation_signals` 字段中，不提高分数、严重级别或事件置信度，不触发 trap 或 hooks。Web 需要 `StateStore`。[BS-1～BS-7 验收](test/unit/behavior-signals.test.ts)
+
 - 2026-12-14 (HKT)，v0.7b 新增 [E-5 本地 Helm Chart 源码模板](deploy/helm/agent-guard/README.md)与 [HT-1～HT-6 验收](test/unit/helm-template.test.ts)。支持固定上游 `proxy` 和无上游的隔离 `decoy-host`。默认 ClusterIP、非 root、只读根文件系统和 NetworkPolicy，须提供已有 Secret。隔离主机要求无默认路由的 CNI 环境。模板仅随 git 提供，未发布 Chart、镜像或 npm 包。
 
 ### Changed

@@ -525,6 +525,8 @@ v0.4a는 다음 연동과 제어를 **명시적 옵트인, 기본 꺼짐**으로
 
 기계적인 요청 간격을 나타내는 `automation_score`도 구현되어 있지만 관측용입니다. 심각도를 올리거나 단독으로 block/maze를 실행하지 않습니다. 현재 코드는 충분한 표본이 모이면 자동으로 점수를 산출하며 별도의 활성화 플래그는 없습니다.
 
+v0.7c의 선택 기능인 [`automationSignals`](../edge.md#automation-signals)는 기본적으로 꺼져 있습니다. 활성화하면 Node와 Web은 기존 이벤트의 `automation_signals` 필드에 `no_static_assets`, `skipped_robots`, `head_options_enum`을 기록할 수 있습니다. 세 신호는 `automation` 축의 관측에만 쓰이며 심각도를 높이거나 trap을 실행하지 않습니다. Web에서는 `StateStore`가 필요합니다.
+
 **실험적 미로**는 운영자가 실제 agent로 직접 측정한 뒤에야 활성화를 고려해야 합니다. [v0.3b 오프라인 시뮬레이션](../bench-v0.3b.md)에서 스크립트 agent의 시간 비율은 **25 ms/request** 모델에서 수백 대 일이었지만, **바이트 비율은 1:1로 하한인 3:1에 미치지 못했습니다**. 실제 agent의 비용 절감이 입증된 것은 아닙니다. [trap 설정과 위험](../trap-mode.md), [Exhaust](../exhaust.md)를 참고하세요.
 
 ## 로드맵 및 설계 문서

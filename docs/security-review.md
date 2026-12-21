@@ -1,6 +1,14 @@
-# Middleware security review (v0.7b)
+# Middleware security review (v0.7c)
 
-Scope: middleware internals, Node/Web entry points, canary authentication/scanning, crawler and opt-in Web Bot Auth verification, logging and alerts. Updated through v0.7b, unreleased (2026-12-14 HKT). Canaries remain inert. Default mode is detect / alert-only; v0.4a added explicit default-off trap controls. A replay/oversize input alone does not deny the host request in detect mode. No runtime dependencies were added; nothing here implies npm publication or deployment.
+Scope: middleware internals, Node/Web entry points, canary authentication/scanning, crawler and opt-in Web Bot Auth verification, logging and alerts. Updated through v0.7c, unreleased (2026-12-21 HKT). Canaries remain inert. Default mode is detect / alert-only; v0.4a added explicit default-off trap controls. A replay/oversize input alone does not deny the host request in detect mode. No runtime dependencies were added; nothing here implies npm publication or deployment.
+
+## Observational behavior signals (v0.7c)
+
+`automationSignals` is off by default. Node uses a separate LRU of 2,048 client keys by default (1–50,000). Web requires a `StateStore`. Each snapshot expires after 30 idle minutes. It stores two flags, a timestamp and two sets of distinct paths truncated to 128 characters each, without query strings. Each set stops growing at its threshold (at most 50 paths). Store operators should treat path segments as potentially sensitive. Prefix, suffix and character checks add zero RegExp literals to `src/`.
+
+Allowlisted requests, bypassed or verified crawlers, trusted Web Bot Auth requests and TCP banners skip tracking. With DNS verification enabled, Node may check a claimed crawler on ordinary routes too. These extra checks use a separate cache so they cannot prime detection decisions.
+
+The three axes are automation, agency and hostility. Only the automation axis receives `automation_signals`. The signals create no standalone events, change no score, severity or incident confidence, and cannot qualify a request for delay, rate limiting, blocking, maze admission or hooks. [BS-1–BS-7](../test/unit/behavior-signals.test.ts) compare both runtimes and check that derived alerts and escalation events omit the field.
 
 ## Local Helm chart (v0.7b)
 

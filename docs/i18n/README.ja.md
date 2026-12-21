@@ -525,6 +525,8 @@ v0.4a には以下の**明示的なオプトインが必要で、デフォルト
 
 機械的なリクエスト間隔の `automation_score` も実装済みですが、観測専用です。重大度を引き上げたり、単独で block/maze を発動させたりしません。現行コードは十分なサンプルが集まると自動でスコアを算出し、独立した有効化スイッチはありません。
 
+v0.7c で追加された [`automationSignals`](../edge.md#automation-signals) はデフォルトで無効です。有効にすると、Node と Web は既存イベントの `automation_signals` に `no_static_assets`、`skipped_robots`、`head_options_enum` を記録できます。いずれも `automation` 軸の観測専用で、重大度を上げたり trap を発動させたりしません。Web では `StateStore` が必要です。
+
 **実験的な迷路**を有効にする前に、運用者自身による実際の agent での測定が必要です。[v0.3b オフラインシミュレーション](../bench-v0.3b.md) では、スクリプト化された agent が **25 ms/request** のモデルで数百対一の時間比を示しましたが、**バイト比は 1:1 で、下限の 3:1 を下回りました**。実際の agent に対する費用削減を示す結果ではありません。[trap の設定とリスク](../trap-mode.md)、[Exhaust](../exhaust.md) を参照してください。
 
 ## ロードマップと設計ドキュメント
