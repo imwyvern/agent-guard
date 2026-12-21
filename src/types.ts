@@ -1,6 +1,20 @@
 import type { AiprefUsageMap } from './lures/aipref.js';
 import type { WebBotAuthOptions, WebBotAuthReason } from './crawler/web-bot-auth-types.js';
 
+export type AutomationSignal = 'no_static_assets' | 'skipped_robots' | 'head_options_enum';
+export interface AutomationSignalsConfig {
+    /** Opt-in observational behavior signals on the automation axis; default false. */
+    enabled?: boolean;
+    /** Distinct non-static, non-API GET page paths before emitting no_static_assets. Default 5 (2–50). */
+    minPageRequests?: number;
+    /** Distinct HEAD/OPTIONS paths before emitting head_options_enum. Default 4 (2–50). */
+    minMethodEnumPaths?: number;
+    /** Bounded Node LRU client capacity; default 2048 (1–50000). */
+    capacity?: number;
+    /** Optional absolute path prefixes treated as static assets (default ['/static/', '/assets/']); max 32 entries. */
+    staticPrefixes?: string[];
+}
+
 export type Severity = 'debug' | 'info' | 'medium' | 'high' | 'critical';
 export type DecoyId = 'D1' | 'D2' | 'D3' | 'D4' | 'D5';
 export type DeceptionLayer = 1 | 2 | 3;
@@ -115,6 +129,8 @@ export interface AgentGuardEvent {
     score?: number;
     /** Request timing regularity in [0, 1]; independent of detection score and severity. */
     automation_score?: number;
+    /** Opt-in observational behavioral signals on the automation axis; independent of detection score and severity. */
+    automation_signals?: AutomationSignal[];
     signals?: string[];
     crawler?: {
         claimed: string;
@@ -167,6 +183,7 @@ export interface InspectionLimits {
     /** Default 16384 total query name/value bytes. */ maxQueryBytes?: number;
 }
 export interface AgentGuardConfig {
+    automationSignals?: AutomationSignalsConfig;
     /** Limits: safe defaults are documented on InspectionLimits. */ limits?: InspectionLimits;
     /** Required project label; no default. */ project: string;
     /** Required environment label; no default. */ env: string;

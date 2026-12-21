@@ -21,6 +21,7 @@ import { Dispatcher, severityRank } from '../alerts/dispatcher-core.js';
 import type { StateStore } from '../state/store.js';
 import { WebRegistry } from './registry.js';
 import { WebDecoys } from './decoys.js';
+import { behaviorSignals } from '../core/behavior.js';
 import { WebState, stateTtl } from './state.js';
 import { WebTrap, trapResponse, notFound } from './trap.js';
 import { WebMaze } from './maze.js';
@@ -35,6 +36,7 @@ import { layerMetadata } from '../decoys/layers.js';
 export { memoryStore } from '../state/store.js';
 export { WebBotAuthVerifier, acceptSignatureHeader, signatureBase, verifyEd25519, jwkThumbprint } from '../crawler/web-bot-auth.js';
 export type * from '../crawler/web-bot-auth.js';
+export type { AutomationSignal, AutomationSignalsConfig } from '../types.js';
 export type { StateStore } from '../state/store.js';
 export { webhookAdapter, slackAdapter, telegramAdapter, feishuAdapter } from './alerts.js';
 export interface WebGuardConfig extends Omit<AgentGuardConfig, 'mode'> {
@@ -145,6 +147,9 @@ export function createWebGuard(input: WebGuardConfig): WebGuard {
                 req: { method: req.method, path: req.path, query_keys: Object.keys(req.query), ip: req.ip, client_key: key, ua, ua_class: uaClass, has_session: req.headers.cookie !== undefined }, score, signals: [...signals], ...(auth ? { web_bot_auth: auth } : {}) });
             const result = await state.run(key, async client => {
                 const previous = client.score, now = Date.now(), automation = state.timing(client);
+                const options = state.behaviorOptions;
+                const behavior = options && state.behavior(client, { method: req.method, path: req.path,
+                    accept: typeof req.headers.accept === 'string' ? req.headers.accept : undefined });
                 if (id) {
                     if (decoyHit) { signals.push('decoy_path'); if (client.robotsAt !== undefined && now - client.robotsAt < 60_000) signals.push('robots_then_disallowed'); }
                 }
@@ -153,6 +158,10 @@ export function createWebGuard(input: WebGuardConfig): WebGuard {
                 if (input.store && req.path === '/robots.txt') { client.robotsAt = now; state.incident(client, 'robots'); }
                 const push = (event: AgentGuardEvent): void => {
                     if (automation !== undefined) event.automation_score = automation;
+                    if (behavior && options) {
+                        const observed = behaviorSignals(behavior, event.event, options);
+                        if (observed) event.automation_signals = observed;
+                    }
                     const step = event.event === 'decoy_hit' ? event.decoy!.id : ['probe', 'ai_discovery', 'canary_replay'].includes(event.event) ? event.event : undefined;
                     const incident = step ? state.incident(client, step) : undefined;
                     if (incident) event.incident = incident;

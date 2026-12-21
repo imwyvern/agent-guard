@@ -1,5 +1,6 @@
 import type { AgentGuardConfig, AgentGuardEvent } from '../types.js';
 import type { StateStore } from '../state/store.js';
+import { observeBehavior, resolveBehaviorOptions, type BehaviorInput, type BehaviorSnapshot, type ResolvedBehaviorOptions } from '../core/behavior.js';
 import { automationScore } from '../core/timing.js';
 import { ulid } from '../core/ulid-core.js';
 import { webCrypto } from '../crypto/web.js';
@@ -13,6 +14,7 @@ export interface ClientState {
     confirmedUntil?: number;
     blockedUntil?: number;
     bucket?: { tokens: number; time: number };
+    behavior?: BehaviorSnapshot;
     timing?: { last: number; intervals: number[] };
     incident?: { id: string; first: number; last: number; sequence: string[]; features: string[] };
 }
@@ -25,7 +27,10 @@ export class WebState {
     get timingCount(): number { return this.timings.size; }
     private tail: Promise<unknown> = Promise.resolve();
     readonly prefix: string;
+    readonly behaviorOptions?: ResolvedBehaviorOptions;
     constructor(readonly store: StateStore | undefined, private readonly config: AgentGuardConfig) {
+        if (store && config.automationSignals?.enabled === true)
+            this.behaviorOptions = resolveBehaviorOptions(config.automationSignals);
         this.prefix = 'ag:' + JSON.stringify([config.project, config.env]) + ':';
     }
     // StateStore has no atomic update primitive. Serialize within this guard; an
@@ -40,7 +45,11 @@ export class WebState {
             const storeKey = this.prefix + 'client:' + key;
             const state = this.store ? structuredClone(await this.store.get<ClientState>(storeKey) ?? { score: 0 }) : { score: 0 };
             const now = Date.now();
-            if (state.seenAt !== undefined && now - state.seenAt >= stateTtl) { state.score = 0; delete state.robotsAt; }
+            if (state.seenAt !== undefined && now - state.seenAt >= stateTtl) {
+                state.score = 0;
+                delete state.robotsAt;
+                delete state.behavior;
+            }
             state.seenAt = now;
             const blockKey = this.prefix + 'blocks';
             const blocks = this.store && this.config.trap?.block?.enabled ? (await this.store.get<Array<{ key: string; expires: number }>>(blockKey) ?? []).filter(b => b.expires > now) : [];
@@ -61,6 +70,11 @@ export class WebState {
             }
             return result;
         });
+    }
+    behavior(state: ClientState, input: BehaviorInput): BehaviorSnapshot | undefined {
+        if (!this.store || !this.behaviorOptions) return;
+        state.behavior = observeBehavior(state.behavior, input, this.behaviorOptions, Date.now());
+        return state.behavior;
     }
     timing(state: ClientState): number | undefined {
         if (!this.store) return;

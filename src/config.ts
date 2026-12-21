@@ -14,6 +14,7 @@ export function validateConfig(c: AgentGuardConfig): void {
     validateTrap(c.trap);
     validateHooks(c.hooks);
     validateWebBotAuth(c.webBotAuth);
+    validateAutomationSignals(c.automationSignals);
     if (c.deception !== undefined) {
         if (!c.deception || typeof c.deception !== 'object' || Array.isArray(c.deception))
             throw new AgentGuardConfigError('deception must be an object');
@@ -76,6 +77,33 @@ export const hookLimits = {
     maxPerHour: { default: 10, min: 1, max: 100 },
     maxConcurrent: { default: 2, min: 1, max: 8 },
 } as const;
+
+function validateAutomationSignals(options: AgentGuardConfig['automationSignals']): void {
+    if (options === undefined) return;
+    if (!options || typeof options !== 'object' || Array.isArray(options)
+        || (Object.getPrototypeOf(options) !== Object.prototype && Object.getPrototypeOf(options) !== null))
+        throw new AgentGuardConfigError('automationSignals must be a plain object');
+    if (options.enabled !== undefined && typeof options.enabled !== 'boolean')
+        throw new AgentGuardConfigError('automationSignals.enabled must be boolean');
+    for (const [key, min, max] of [['minPageRequests', 2, 50], ['minMethodEnumPaths', 2, 50], ['capacity', 1, 50000]] as const) {
+        const n = options[key];
+        if (n !== undefined && (!Number.isSafeInteger(n) || n < min || n > max))
+            throw new AgentGuardConfigError(`automationSignals.${key} must be an integer in ${min}..${max}`);
+    }
+    const prefixes = options.staticPrefixes;
+    if (prefixes === undefined) return;
+    if (!Array.isArray(prefixes) || prefixes.length > 32)
+        throw new AgentGuardConfigError('automationSignals.staticPrefixes must contain at most 32 prefixes');
+    for (const prefix of prefixes) {
+        if (typeof prefix !== 'string' || !prefix.startsWith('/') || prefix.length > 128)
+            throw new AgentGuardConfigError('automationSignals.staticPrefixes requires absolute paths of at most 128 characters');
+        for (const char of prefix) {
+            const code = char.charCodeAt(0);
+            if (code < 32 || (code >= 127 && code <= 159) || !char.trim() || char === '?' || char === '#')
+                throw new AgentGuardConfigError('automationSignals.staticPrefixes contains an invalid character');
+        }
+    }
+}
 
 function validateWebBotAuth(options: AgentGuardConfig['webBotAuth']): void {
     if (options === undefined) return;

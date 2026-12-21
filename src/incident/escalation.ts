@@ -94,6 +94,7 @@ export class Escalation {
         const event: AgentGuardEvent = { ...slot.event, ts: new Date(now).toISOString(), event_id: ulid(), event: type, severity: 'high',
             incident: { ...original, dwell_ms: Math.max(0, Math.floor(now - Date.parse(original.first_touch_at ?? original.first_seen))),
                 ...(slot.alerted === undefined ? {} : { alerted_at: new Date(slot.alerted).toISOString() }) } };
+        delete event.automation_signals;
         this.emit(event);
         this.enqueue(event, key);
     }

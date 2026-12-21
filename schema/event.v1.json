@@ -221,6 +221,19 @@
     "score": {
       "type": "integer"
     },
+    "automation_signals": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "no_static_assets",
+          "skipped_robots",
+          "head_options_enum"
+        ]
+      },
+      "uniqueItems": true,
+      "maxItems": 3,
+      "description": "Opt-in observational behavioral signals on the automation axis; independent of detection score, severity and trap gates"
+    },
     "automation_score": {
       "type": "number",
       "minimum": 0,

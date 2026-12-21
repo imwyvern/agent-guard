@@ -7,6 +7,7 @@ import { Registry } from '../canary/registry.js';
 import { CanaryTracing } from '../canary/tracing.js';
 import { CallbackCanaries, installCallback } from '../canary/callback.js';
 import { Incidents } from './incidents.js';
+import { BehaviorTracker } from './behavior.js';
 import { Timing } from './timing.js';
 import { Trap, trapResponse } from './trap.js';
 import { Maze, mazeNotFound } from './maze.js';
@@ -71,6 +72,10 @@ export function createAgentGuard(config: AgentGuardConfig): AgentGuard {
     const decoys = new Decoys(config, registry), crawler = new CrawlerVerifier(config.crawler), clients = new Clients(), metrics = new Metrics();
     const webBotAuth = config.webBotAuth?.enabled === true ? new WebBotAuthVerifier(config.webBotAuth) : undefined;
     const incidents = new Incidents(config.incident?.windowMs), tracing = new CanaryTracing(), timing = new Timing();
+    const behavior = config.automationSignals?.enabled === true ? new BehaviorTracker(config.automationSignals) : undefined;
+    // Observation-only DNS lookups must not populate detection's verification cache.
+    const behaviorCrawler = behavior && !uaBypass && !customCrawler && config.crawler?.verify !== false
+        ? new CrawlerVerifier(config.crawler) : undefined;
     const trap = new Trap(config.mode, config.trap);
     const maze = config.mode === 'trap' && config.trap?.maze?.enabled ? new Maze(config, config.canary.secret, nodeCrypto, decoys.persona) : undefined;
     let mazeServed = 0, mazeCrawled = 0;
@@ -170,6 +175,13 @@ export function createAgentGuard(config: AgentGuardConfig): AgentGuard {
                     emit(event);
                     return id || mazePath ? { action: 'respond', response: { status: 404, headers: { 'Content-Type': 'text/plain; charset=utf-8' }, body: 'Not Found\n' }, events: [event] } : { action: 'pass', events: [event] };
                 }
+                let tracker = context?.tcpBanner || verified?.verified ? undefined : behavior;
+                if (tracker && !verified && behaviorCrawler) {
+                    const claimed = claimedCrawler(ua);
+                    if (claimed && (await behaviorCrawler.verify(req.ip, claimed, ua)).verified) tracker = undefined;
+                }
+                tracker?.observe(key, { method: req.method, path: req.path,
+                    accept: typeof headers.accept === 'string' ? headers.accept : undefined });
                 if (id) {
                     if (decoyHit && !verified?.verified) {
                         signals.push('decoy_path');
@@ -189,6 +201,10 @@ export function createAgentGuard(config: AgentGuardConfig): AgentGuard {
                 const make = (event: AgentGuardEvent['event'], severity: Severity): AgentGuardEvent => ({ v: 1, ts: new Date().toISOString(), event_id: ulid(), event, severity, project: config.project, env: config.env, req: { method: req.method, path: req.path, query_keys: Object.keys(req.query), ip: req.ip, client_key: key, ua, ua_class: uaClass, has_session: headers.cookie !== undefined }, score: state.score, signals: [...signals], ...(auth ? { web_bot_auth: auth } : {}) });
                 const push = (event: AgentGuardEvent): void => {
                     if (automation !== undefined) event.automation_score = automation;
+                    if (tracker) {
+                        const observed = tracker.signals(key, event.event);
+                        if (observed) event.automation_signals = observed;
+                    }
                     const incident = incidents.event(event, true);
                     const safe = sanitizeEvent(incident ? { ...event, incident } : event);
                     if (!verified?.verified) trap.observe(safe);

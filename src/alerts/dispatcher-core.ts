@@ -86,7 +86,9 @@ export class Dispatcher {
             if (attempt < 2)
                 await new Promise(resolve => setTimeout(resolve, 25 * 2 ** attempt));
         }
-        this.emit({ ...payload.event, ts: new Date().toISOString(), event_id: ulid(this.crypto), event: ok ? 'alert_sent' : 'alert_failed', severity: ok ? 'debug' : 'medium', alert: { channel: adapter.name, latency_ms: Date.now() - start, ...(status === undefined ? {} : { status }) } });
+        const receipt: AgentGuardEvent = { ...payload.event, ts: new Date().toISOString(), event_id: ulid(this.crypto), event: ok ? 'alert_sent' : 'alert_failed', severity: ok ? 'debug' : 'medium', alert: { channel: adapter.name, latency_ms: Date.now() - start, ...(status === undefined ? {} : { status }) } };
+        delete receipt.automation_signals;
+        this.emit(receipt);
     }
     async flush(): Promise<void> { this.pump(); while (this.active.size) await Promise.all([...this.active]); }
     async close(): Promise<void> { this.closed = true; await this.flush(); }
