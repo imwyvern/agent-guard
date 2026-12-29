@@ -10,7 +10,7 @@
     "node": ">=20"
   },
   "devDependencies": {
-    "@hono/node-server": "^2.1.13",
+    "@hono/node-server": "^2.2.0",
     "@lhci/cli": "^0.18.0",
     "@types/express": "^5.0.6",
     "@types/koa": "^3.0.6",
